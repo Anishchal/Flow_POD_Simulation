@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>FLOW-POD AI | Suva–Nausori Modular Electric Transit Simulation</title>
 
   <!-- Tailwind CSS -->
@@ -61,6 +62,10 @@
     .leaflet-container {
       background: #090e1a !important;
       font-family: 'Inter', sans-serif;
+    }
+    /* Keyless OpenStreetMap Dark Engineering Filter (toggleable) */
+    .osm-dark-tiles .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(95%) saturate(75%);
     }
     .leaflet-control-attribution {
       background: rgba(13, 20, 36, 0.85) !important;
@@ -406,14 +411,26 @@
           <span>Simulate Comm Loss / 46m Safe-Stop Test</span>
         </button>
       </div>
-
     </section>
 
-    <!-- CENTER PANEL: REAL-WORLD LEAFLET GEOLOCATION CORRIDOR MAP (5 COLS ON XL) -->
+    <!-- CENTER PANEL: LIVE SUVA–NAUSORI GEOLOCATION MAP & DISPATCH LOG (5 COLS ON XL) -->
     <section class="lg:col-span-8 xl:col-span-5 flex flex-col gap-3">
       <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[460px] lg:min-h-[600px]">
         <!-- Map Canvas -->
         <div id="corridorMap" class="w-full h-full min-h-[460px] lg:min-h-[600px] z-10"></div>
+
+        <!-- Floating Top-Right Basemap Style Switcher (Zero-API-Key Layers + Automatic 403 Fallback) -->
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl p-1 text-[11px] shadow-lg">
+          <button data-basemap="esriDark" class="basemap-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition" title="Esri World Dark Gray Base (Works on file:// & GitHub)">
+            Dark Base
+          </button>
+          <button data-basemap="esriStreet" class="basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition" title="Esri World Street Map (Works on file:// & GitHub)">
+            Street Map
+          </button>
+          <button data-basemap="osm" class="basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition" title="OpenStreetMap (Requires HTTP Referer)">
+            OSM
+          </button>
+        </div>
 
         <!-- Floating Top-Left Corridor Legend Overlay -->
         <div class="absolute top-3 left-14 z-20 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl px-3 py-2 text-[11px] shadow-lg max-w-[260px] pointer-events-auto">
@@ -955,12 +972,87 @@
       zoomControl: true
     });
 
-    // CartoDB Dark Matter crisp basemap
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO | FLOW-POD AI Suva–Nausori',
-      subdomains: 'abcd',
-      maxZoom: 19
-    }).addTo(map);
+    // Zero-API-Key Basemap Layers:
+    // Esri ArcGIS Online layers work everywhere (file://, localhost, sandboxed iframes, GitHub Pages)
+    // without blocking empty Referer headers with 403 errors.
+    const BASEMAPS = {
+      esriDark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ | FLOW-POD AI Suva–Nausori',
+        maxZoom: 16,
+        referrerPolicy: 'strict-origin-when-cross-origin'
+      }),
+      esriStreet: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, USGS, OpenStreetMap contributors',
+        maxZoom: 18,
+        referrerPolicy: 'strict-origin-when-cross-origin'
+      }),
+      osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors | FLOW-POD AI Suva–Nausori',
+        maxZoom: 19,
+        referrerPolicy: 'strict-origin-when-cross-origin'
+      })
+    };
+
+    // Optional Dark Gray Reference labels overlay for crisp street/suburb names on Esri Dark Base
+    const esriDarkLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16,
+      pane: 'overlayPane',
+      referrerPolicy: 'strict-origin-when-cross-origin'
+    });
+
+    let activeBasemapKey = 'esriDark';
+    BASEMAPS.esriDark.addTo(map);
+    esriDarkLabels.addTo(map);
+
+    function setBasemap(key) {
+      if (!BASEMAPS[key] || key === activeBasemapKey) return;
+
+      // Remove existing basemap & optional label overlay
+      map.removeLayer(BASEMAPS[activeBasemapKey]);
+      if (map.hasLayer(esriDarkLabels)) {
+        map.removeLayer(esriDarkLabels);
+      }
+
+      activeBasemapKey = key;
+      BASEMAPS[key].addTo(map);
+      if (key === 'esriDark') {
+        esriDarkLabels.addTo(map);
+      }
+
+      // Update switcher button styles
+      document.querySelectorAll('.basemap-btn').forEach(btn => {
+        if (btn.dataset.basemap === key) {
+          btn.className = 'basemap-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition';
+        } else {
+          btn.className = 'basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition';
+        }
+      });
+    }
+
+    // Automatic tileerror fallback handler:
+    // If OSM (or any tile server) throws a 403 Access Blocked error (e.g., on file:// protocol),
+    // automatically switch to Esri World Street Map so users never see broken 403 tiles.
+    let osmFallbackTriggered = false;
+    BASEMAPS.osm.on('tileerror', () => {
+      if (activeBasemapKey === 'osm' && !osmFallbackTriggered) {
+        osmFallbackTriggered = true;
+        setBasemap('esriStreet');
+        addLog('OSM tile server blocked empty Referer (403 on local/sandbox) -> Auto-switched to Esri Street Map.', 'WARN');
+      }
+    });
+
+    BASEMAPS.esriDark.on('tileerror', () => {
+      if (activeBasemapKey === 'esriDark') {
+        setBasemap('esriStreet');
+      }
+    });
+
+    document.querySelectorAll('.basemap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.basemap === 'osm') osmFallbackTriggered = false;
+        setBasemap(btn.dataset.basemap);
+      });
+    });
 
     // Layer Groups
     const routeLayerGroup = L.layerGroup().addTo(map);
