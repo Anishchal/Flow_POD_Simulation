@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLOW-POD AI | Suva–Nausori Modular Electric Transit Simulation</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#070b14',
+              900: '#0d1424',
+              850: '#131c31',
+              800: '#1a253c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0d1424; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Leaflet Overrides for Engineering Dark Mode */
+    .leaflet-container {
+      background: #090e1a !important;
+      font-family: 'Inter', sans-serif;
+    }
+    .leaflet-control-attribution {
+      background: rgba(13, 20, 36, 0.85) !important;
+      color: #94a3b8 !important;
+      font-size: 10px !important;
+      border-top-left-radius: 6px;
+    }
+    .leaflet-control-attribution a { color: #38bdf8 !important; }
+    .leaflet-control-zoom a {
+      background-color: #0d1424 !important;
+      color: #e2e8f0 !important;
+      border-color: #1e293b !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background-color: #1e293b !important;
+      color: #38bdf8 !important;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #38bdf8;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      border: 2px solid #070b14;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Pulse Animations for Hubs & Active Alerts */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.7); opacity: 0; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    .hub-pulse {
+      animation: pulseRing 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes emergencyFlash {
+      0%, 100% { border-color: rgba(244, 63, 94, 0.9); box-shadow: 0 0 18px rgba(244, 63, 94, 0.45); }
+      50% { border-color: rgba(251, 191, 36, 0.9); box-shadow: 0 0 18px rgba(251, 191, 36, 0.45); }
+    }
+    .fault-active-card {
+      animation: emergencyFlash 1.2s infinite;
+    }
+
+    /* Hatched seat pattern matching AutoCAD Figure 2 */
+    .seat-occupied {
+      background: repeating-linear-gradient(
+        45deg,
+        #0284c7,
+        #0284c7 3px,
+        #38bdf8 3px,
+        #38bdf8 6px
+      );
+      border: 1px solid #7dd3fc;
+    }
+    .seat-wheelchair {
+      background: repeating-linear-gradient(
+        -45deg,
+        #059669,
+        #059669 3px,
+        #34d399 3px,
+        #34d399 6px
+      );
+      border: 1px solid #6ee7b7;
+    }
+    .seat-empty {
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <!-- Brand & Project Title -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+        <i data-lucide="train-front" class="w-5 h-5 text-slate-950 stroke-[2.4]"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">FLOW-POD AI</h1>
+          <span class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            WFEO Hackathon 2027 • SDG 9
+          </span>
+          <span id="headerWeatherBadge" class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            SUVA–NAUSORI CORRIDOR • NORMAL
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">
+          Data-Driven Reconfigurable Modular Electric Transit • Kings Rd Trunk &amp; Satellite Feeder Digital Twin
+        </p>
+      </div>
+    </div>
+
+    <!-- Center: Simulation Clock & Speed Controls -->
+    <div class="flex items-center gap-2 sm:gap-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-1.5">
+      <div class="flex items-center gap-2">
+        <i data-lucide="clock" class="w-4 h-4 text-sky-400"></i>
+        <div>
+          <div id="simClockDisplay" class="font-mono text-sm sm:text-base font-bold text-white leading-none">07:30</div>
+          <div id="simPeriodLabel" class="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">Morning Peak</div>
+        </div>
+      </div>
+
+      <div class="h-6 w-px bg-slate-800 mx-1"></div>
+
+      <!-- Speed Controls -->
+      <div class="flex items-center gap-1" role="group" aria-label="Simulation Speed">
+        <button data-speed="0" class="speed-btn px-2 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition" title="Pause">
+          <i data-lucide="pause" class="w-3.5 h-3.5 inline"></i>
+        </button>
+        <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-sky-500 text-slate-950 shadow-sm transition">1x</button>
+        <button data-speed="5" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">5x</button>
+        <button data-speed="15" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">15x</button>
+      </div>
+    </div>
+
+    <!-- Right: Quick Scenario Presets & Comparison Toggle -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="toggleCompareOverlayBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+        <i data-lucide="git-compare" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span>Show Fixed Buses: <strong id="compareToggleState" class="text-emerald-400">ON</strong></span>
+      </button>
+      <button id="openSpecsModalBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 flex items-center gap-1.5 transition">
+        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Engineering Specs</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: 3-COLUMN ADAPTIVE GRID -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
+
+    <!-- LEFT PANEL: PEAK HOUR, FLEET & OPTIMIZATION CONTROLS (3 COLS ON XL) -->
+    <section class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3 max-h-none lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto pr-0.5">
+
+      <!-- 1. Peak Hour & Time-of-Day Control Card -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="sun-moon" class="w-4 h-4 text-amber-400"></i>
+            Time-of-Day &amp; Demand Surge
+          </h2>
+          <span id="demandSurgeBadge" class="text-[11px] font-mono font-semibold text-amber-400">38 pax/wave</span>
+        </div>
+
+        <!-- Time Slider (300 mins = 05:00 to 1380 mins = 23:00) -->
+        <div class="mb-2.5">
+          <input id="timeSlider" type="range" min="300" max="1380" step="5" value="450" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+            <span>05:00</span>
+            <span>09:00</span>
+            <span>13:00</span>
+            <span>18:00</span>
+            <span>23:00</span>
+          </div>
+        </div>
+
+        <!-- Preset Peak Buttons -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-time="450" class="preset-time-btn px-2.5 py-2 rounded-xl text-left bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 transition">
+            <div class="text-[11px] font-bold text-amber-300 flex items-center justify-between">
+              <span>Morning Peak</span>
+              <span class="font-mono">07:30</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Nausori → Suva (3–4 pods)</div>
+          </button>
+
+          <button data-time="750" class="preset-time-btn px-2.5 py-2 rounded-xl text-left bg-slate-800/80 border border-slate-700 hover:bg-slate-800 transition">
+            <div class="text-[11px] font-bold text-sky-300 flex items-center justify-between">
+              <span>Off-Peak</span>
+              <span class="font-mono">12:30</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Scattered feeder (1 pod)</div>
+          </button>
+
+          <button data-time="1035" class="preset-time-btn px-2.5 py-2 rounded-xl text-left bg-slate-800/80 border border-slate-700 hover:bg-slate-800 transition">
+            <div class="text-[11px] font-bold text-rose-300 flex items-center justify-between">
+              <span>Evening Peak</span>
+              <span class="font-mono">17:15</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Suva → Nausori (3–4 pods)</div>
+          </button>
+
+          <button data-time="1260" class="preset-time-btn px-2.5 py-2 rounded-xl text-left bg-slate-800/80 border border-slate-700 hover:bg-slate-800 transition">
+            <div class="text-[11px] font-bold text-indigo-300 flex items-center justify-between">
+              <span>Night Access</span>
+              <span class="font-mono">21:00</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Min headway guarantee</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Modular Fleet & Mechanical Configuration -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+          <i data-lucide="settings-2" class="w-4 h-4 text-sky-400"></i>
+          Fleet &amp; Coupling Parameters
+        </h2>
+
+        <!-- Fleet Size Slider -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Total Corridor Pod Fleet</span>
+            <span class="font-mono font-bold text-sky-400"><span id="fleetSizeVal">16</span> pods (<span id="fleetSeatsVal">160</span> seats)</span>
+          </div>
+          <input id="fleetSizeSlider" type="range" min="8" max="24" step="2" value="16" class="w-full" />
+        </div>
+
+        <!-- Max Set Length Slider -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Max Coupled Set Length</span>
+            <span id="maxSetLabel" class="font-mono font-bold text-emerald-400">4 Pods (Conceptual)</span>
+          </div>
+          <input id="maxSetSlider" type="range" min="1" max="4" step="1" value="4" class="w-full" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>1 (Solo)</span>
+            <span>2 (Trial)</span>
+            <span>3</span>
+            <span>4 (Full Trunk)</span>
+          </div>
+        </div>
+
+        <!-- Accessibility & Minimum Frequency -->
+        <div class="pt-1 border-t border-slate-800/80 space-y-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-400">Max Service Headway (SDG 9)</span>
+            <span class="font-mono font-semibold text-slate-200"><span id="headwayVal">12</span> min</span>
+          </div>
+          <input id="headwaySlider" type="range" min="6" max="25" step="1" value="12" class="w-full" />
+
+          <label class="flex items-center justify-between text-xs cursor-pointer pt-1">
+            <span class="text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="accessibility" class="w-3.5 h-3.5 text-emerald-400"></i>
+              Priority Low-Floor / Wheelchair Bay
+            </span>
+            <input id="wheelchairToggle" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Objective Function Weights Z = w1C + w2W + w3E + w4U + w5R -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
+            AI Dispatch Objective (Z)
+          </h2>
+          <button id="resetWeightsBtn" class="text-[10px] font-mono text-sky-400 hover:underline">Reset</button>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-1.5 font-mono text-[11px] text-slate-300 text-center">
+          min Z = w₁C + w₂W + w₃E + w₄U + w₅R
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div>
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400">w₁ Operating Cost (C)</span>
+              <span id="w1Val" class="font-mono text-slate-200">0.20</span>
+            </div>
+            <input id="w1Slider" type="range" min="0" max="1" step="0.05" value="0.20" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400">w₂ Passenger Wait Time (W)</span>
+              <span id="w2Val" class="font-mono text-sky-400">0.30</span>
+            </div>
+            <input id="w2Slider" type="range" min="0" max="1" step="0.05" value="0.30" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400">w₃ Energy Intensity (E)</span>
+              <span id="w3Val" class="font-mono text-emerald-400">0.20</span>
+            </div>
+            <input id="w3Slider" type="range" min="0" max="1" step="0.05" value="0.20" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400">w₄ Unmet Demand Penalty (U)</span>
+              <span id="w4Val" class="font-mono text-amber-400">0.20</span>
+            </div>
+            <input id="w4Slider" type="range" min="0" max="1" step="0.05" value="0.20" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400">w₅ Empty Repositioning (R)</span>
+              <span id="w5Val" class="font-mono text-purple-400">0.10</span>
+            </div>
+            <input id="w5Slider" type="range" min="0" max="1" step="0.05" value="0.10" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Climate Resilience & Safety Fault Testing -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-rose-400"></i>
+          Resilience &amp; Safety Validation
+        </h2>
+
+        <!-- Weather / Rewa River Flood Toggle -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="weatherNormalBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+            <span>Normal Weather</span>
+          </button>
+          <button id="weatherFloodBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-rose-950/50 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="cloud-rain" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>Rewa Flood Alert</span>
+          </button>
+        </div>
+        <p id="floodProtocolNote" class="text-[11px] text-slate-400 leading-snug">
+          Standard Kings Rd &amp; Rewa Bridge corridor active. All 7 hubs &amp; feeder nodes operational.
+        </p>
+
+        <!-- Safe-Stop & Coupling Fault Injection Button -->
+        <button id="triggerFaultTestBtn" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 flex items-center justify-center gap-2 transition">
+          <i data-lucide="octagon-alert" class="w-4 h-4"></i>
+          <span>Simulate Comm Loss / 46m Safe-Stop Test</span>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- CENTER PANEL: REAL-WORLD LEAFLET GEOLOCATION CORRIDOR MAP (5 COLS ON XL) -->
+    <section class="lg:col-span-8 xl:col-span-5 flex flex-col gap-3">
+      <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[460px] lg:min-h-[600px]">
+        <!-- Map Canvas -->
+        <div id="corridorMap" class="w-full h-full min-h-[460px] lg:min-h-[600px] z-10"></div>
+
+        <!-- Floating Top-Left Corridor Legend Overlay -->
+        <div class="absolute top-3 left-14 z-20 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl px-3 py-2 text-[11px] shadow-lg max-w-[260px] pointer-events-auto">
+          <div class="font-bold text-slate-200 mb-1 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+            Suva–Nausori Corridor (19.4 km)
+          </div>
+          <div class="space-y-1 text-slate-400">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-1 bg-sky-400 rounded-full inline-block"></span>
+              <span>Kings Rd Trunk (2–4 Coupled Pods)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-0.5 border-t-2 border-dashed border-emerald-400 inline-block"></span>
+              <span>Satellite Feeders (1 Pod Split)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>
+              <span>Conventional 40-Seat Bus (Baseline)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Bottom-Left Active Fault Banner (Hidden unless triggered) -->
+        <div id="faultBanner" class="hidden absolute bottom-14 left-3 right-3 z-30 bg-slate-950/95 backdrop-blur border-2 border-rose-500 rounded-xl p-3 fault-active-card">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-xs font-bold text-rose-300 uppercase tracking-wide">
+                  SAFETY PROTOCOL ACTIVE: Authenticated Data-Link Timeout Test
+                </div>
+                <p id="faultBannerDetail" class="text-[11px] text-slate-300 mt-0.5">
+                  Coordinated safe stop initiated at 3.0 m/s² deceleration (46.0 m stopping distance from 50 km/h). Mechanical latch retained (9.0 kN inertial load verified); zero unlatching while in motion.
+                </p>
+              </div>
+            </div>
+            <button id="clearFaultBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-white shrink-0">
+              Resume
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Bottom Map Quick Jump Controls -->
+        <div class="absolute bottom-3 left-3 z-20 flex flex-wrap gap-1.5">
+          <button data-focus="corridor" class="map-focus-btn px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-200 shadow">
+            Full Corridor
+          </button>
+          <button data-focus="suva" class="map-focus-btn px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-sky-300 shadow">
+            Suva Hub
+          </button>
+          <button data-focus="valelevu" class="map-focus-btn px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-purple-300 shadow">
+            Valelevu Split
+          </button>
+          <button data-focus="nausori" class="map-focus-btn px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-emerald-300 shadow">
+            Nausori Hub
+          </button>
+        </div>
+      </div>
+
+      <!-- Live AI Rolling-Horizon Dispatch Log -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-lg">
+        <div class="flex items-center justify-between mb-1.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Rolling-Horizon AI Dispatch &amp; Coupling Log
+          </h3>
+          <span class="text-[10px] font-mono text-slate-500">Live Telemetry Stream</span>
+        </div>
+        <div id="dispatchLogContainer" class="h-28 overflow-y-auto space-y-1 font-mono text-[11px] bg-slate-950/90 border border-slate-800/80 rounded-xl p-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: KPI COMPARISON, POD SCHEMATIC & HUB INVENTORY (4 COLS ON XL) -->
+    <section class="lg:col-span-12 xl:col-span-4 flex flex-col gap-3 max-h-none lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto pr-0.5">
+
+      <!-- 1. Comparative KPI Dashboard: FLOW-POD AI vs Conventional Fixed Bus -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+            Modular vs Fixed-Bus Performance
+          </h2>
+          <span id="liveZScoreBadge" class="px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/30 font-mono text-[11px] font-bold text-purple-300">
+            Z = 0.241
+          </span>
+        </div>
+
+        <!-- Primary KPI Comparison Grid -->
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <!-- Seat Utilization -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Seat Utilization</div>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="kpiPodUtil" class="text-lg font-mono font-bold text-emerald-400">92.5%</span>
+              <span class="text-[11px] font-mono text-slate-500">vs <span id="kpiFixedUtil" class="text-amber-400">62.5%</span></span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1.5 overflow-hidden flex">
+              <div id="kpiPodUtilBar" class="bg-emerald-400 h-full transition-all duration-300" style="width: 92.5%"></div>
+            </div>
+          </div>
+
+          <!-- Energy Intensity -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Energy Intensity</div>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="kpiEnergyIntensity" class="text-lg font-mono font-bold text-sky-400">0.044</span>
+              <span class="text-[10px] font-mono text-slate-400">kWh/pax-km</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1 font-mono">
+              Fixed Bus: <span id="kpiFixedEnergy" class="text-slate-300">0.078</span> kWh/p-km
+            </div>
+          </div>
+
+          <!-- Average Passenger Wait -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Avg Wait &amp; Unmet</div>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="kpiWaitTime" class="text-lg font-mono font-bold text-white">4.8 <span class="text-xs font-normal text-slate-400">min</span></span>
+              <span class="text-[11px] font-mono text-emerald-400">Unmet: <strong id="kpiUnmetPax">0</strong></span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1 font-mono">
+              Fixed Bus Wait: <span id="kpiFixedWait" class="text-amber-400">11.5 min</span>
+            </div>
+          </div>
+
+          <!-- Unused Seat Reduction -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Wasted Seat-km</div>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="kpiSeatSaved" class="text-lg font-mono font-bold text-emerald-400">-78%</span>
+              <span class="text-[10px] font-mono text-slate-400">vs 40-seat</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1 font-mono">
+              Active Pods: <span id="kpiActivePods" class="text-sky-300">11/16</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Comparison Table: Report Benchmark vs Live Simulation -->
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2 text-[11px]">
+          <div class="flex justify-between text-slate-400 font-semibold pb-1 border-b border-slate-800">
+            <span>Fleet Mode (Live Demand: <strong id="liveTotalDemand" class="text-white">84</strong> pax)</span>
+            <span>Deployed Seats</span>
+            <span>Efficiency</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-slate-800/50">
+            <span class="text-sky-400 font-semibold">FLOW-POD AI (1–4 Pods)</span>
+            <span id="tablePodSeats" class="font-mono text-slate-200">90 seats (9 pods)</span>
+            <span id="tablePodEff" class="font-mono text-emerald-400 font-bold">93.3%</span>
+          </div>
+          <div class="flex justify-between pt-1">
+            <span class="text-amber-400 font-semibold">Conventional Bus (40-Seat)</span>
+            <span id="tableBusSeats" class="font-mono text-slate-200">160 seats (4 buses)</span>
+            <span id="tableBusEff" class="font-mono text-amber-400 font-bold">52.5%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Interactive Pod Platoon & AutoCAD Hatched-Seat Schematic Inspector -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="scan-line" class="w-4 h-4 text-sky-400"></i>
+            Active Platoon &amp; Schematic Inspector
+          </h2>
+          <span id="inspectedPlatoonBadge" class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono text-[10px] font-bold">
+            FP-TRUNK-01
+          </span>
+        </div>
+
+        <!-- Platoon Selector Pills -->
+        <div id="platoonSelectorBar" class="flex gap-1.5 overflow-x-auto pb-2 mb-2">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Visual Modular Pod Train Schematic (Matching Figure 2 Hatched Seats) -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 mb-2.5">
+          <div class="flex items-center justify-between text-[10px] text-slate-400 mb-2">
+            <span>Schematic (4.0m × 2.0m per pod • 10 pax/pod)</span>
+            <span class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 seat-occupied inline-block"></span>Occupied</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 seat-wheelchair inline-block"></span>Accessible</span>
+            </span>
+          </div>
+          <div id="podSchematicVisualizer" class="flex items-center justify-center gap-1.5 overflow-x-auto py-1 min-h-[76px]">
+            <!-- Dynamic modular pod SVG/HTML blocks rendered here -->
+          </div>
+        </div>
+
+        <!-- Engineering Telemetry Readout -->
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-mono">
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
+            <div class="text-[9px] text-slate-500 uppercase">Route / State</div>
+            <div id="inspRoute" class="text-slate-200 font-semibold truncate">Kings Trunk</div>
+          </div>
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
+            <div class="text-[9px] text-slate-500 uppercase">Speed / Stop</div>
+            <div id="inspSpeed" class="text-sky-400 font-semibold">48 km/h (43m)</div>
+          </div>
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
+            <div class="text-[9px] text-slate-500 uppercase">Coupler Lock</div>
+            <div id="inspCoupler" class="text-emerald-400 font-semibold">LATCHED OK</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Smart Mobility Hubs & Charging Bay Monitor -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="battery-charging" class="w-4 h-4 text-emerald-400"></i>
+            Smart Hubs, Coupling &amp; Charging Bays
+          </h2>
+          <span class="text-[10px] font-mono text-slate-400">40 kWh • 80% Usable</span>
+        </div>
+
+        <div id="hubStatusCards" class="space-y-2">
+          <!-- Dynamically populated for Suva Terminal, Valelevu Split Hub, Nausori Hub -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ENGINEERING ASSUMPTIONS MODAL (From Report Section 4, 5, 6) -->
+  <div id="specsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">FLOW-POD AI Engineering Design Baseline</h3>
+          <p class="text-xs text-slate-400">WFEO Hackathon 2027 • Suva–Nausori Corridor Case Study Parameters</p>
+        </div>
+        <button id="closeSpecsModalBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="font-bold text-sky-400 mb-1.5">Vehicle &amp; Mechanical Parameters</div>
+          <ul class="space-y-1 text-slate-300 font-mono text-[11px]">
+            <li>• Nominal Capacity: 10 pax / pod</li>
+            <li>• Envelope: 4.0 m × 2.0 m × 2.5 m</li>
+            <li>• Gross Mass: 3,000 kg per pod</li>
+            <li>• Battery: 40 kWh (32 kWh usable @ 80%)</li>
+            <li>• Consumption: 0.35 kWh/km (~91 km range)</li>
+            <li>• Target Max Speed: 50 km/h (13.89 m/s)</li>
+          </ul>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="font-bold text-emerald-400 mb-1.5">Safety &amp; Control Architecture</div>
+          <ul class="space-y-1 text-slate-300 font-mono text-[11px]">
+            <li>• Stopping Distance: 46.0 m @ 50 km/h (3 m/s²)</li>
+            <li>• Coupler Inertial Load: 9.0 kN nominal</li>
+            <li>• Coupling: Tapered alignment + mechanical latch</li>
+            <li>• HV Isolation: No high-voltage sharing across pods</li>
+            <li>• Decoupling Rule: Only at rest + park brake set</li>
+            <li>• Flood Protocol: Zero driving in floodwaters</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
+        <div class="font-bold text-amber-400 mb-1.5">Report Section 5.3 Illustrative Capacity Benchmark</div>
+        <table class="w-full text-left font-mono text-[11px]">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-800">
+              <th class="py-1">Period</th>
+              <th>Demand</th>
+              <th>Fixed Bus</th>
+              <th>FLOW-POD</th>
+              <th>Pods</th>
+            </tr>
+          </thead>
+          <tbody class="text-slate-300">
+            <tr class="border-b border-slate-800/60">
+              <td class="py-1">Morning Peak</td>
+              <td>38 pax</td>
+              <td>40 seats</td>
+              <td>40 seats</td>
+              <td>4</td>
+            </tr>
+            <tr class="border-b border-slate-800/60">
+              <td class="py-1">Off-Peak</td>
+              <td>9 pax</td>
+              <td>40 seats</td>
+              <td>10 seats</td>
+              <td>1</td>
+            </tr>
+            <tr class="border-b border-slate-800/60">
+              <td class="py-1">Evening Peak</td>
+              <td>28 pax</td>
+              <td>40 seats</td>
+              <td>30 seats</td>
+              <td>3</td>
+            </tr>
+            <tr class="text-emerald-400 font-bold">
+              <td class="py-1">Total</td>
+              <td>75 pax</td>
+              <td>120 (62.5%)</td>
+              <td>80 (93.75%)</td>
+              <td>8</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATION ENGINE SCRIPT -->
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // =========================================================================
+    // 1. REAL-WORLD GEOLOCATION DATA: SUVA – NASINU – NAUSORI CORRIDOR, FIJI
+    // =========================================================================
+    const HUBS = {
+      suva: {
+        id: 'suva',
+        name: 'Suva Municipal Bus Terminal',
+        shortName: 'Suva Main Hub',
+        type: 'MAIN_HUB',
+        coords: [-18.1378, 178.4266],
+        chargers: 6,
+        couplingBays: 2,
+        floodSafe: true,
+        desc: 'Primary Southern Terminus • Charging, Maintenance & 4-Pod Controlled Coupling Bay'
+      },
+      valelevu: {
+        id: 'valelevu',
+        name: 'Valelevu / Nasinu Split Hub',
+        shortName: 'Valelevu Hub',
+        type: 'SPLIT_HUB',
+        coords: [-18.0933, 178.4856],
+        chargers: 4,
+        couplingBays: 2,
+        floodSafe: true,
+        desc: 'Mid-Corridor Coupling/Decoupling & Satellite Feeder Split Hub'
+      },
+      nausori: {
+        id: 'nausori',
+        name: 'Nausori Town Bus Stand',
+        shortName: 'Nausori Main Hub',
+        type: 'MAIN_HUB',
+        coords: [-18.0253, 178.5317],
+        chargers: 5,
+        couplingBays: 2,
+        floodSafe: false, // Near Rewa River low-lying flats during severe flood alert
+        desc: 'Northern Terminus (Rewa Bridge Gateway) • Charging & Coupling Bay'
+      },
+      laucala: {
+        id: 'laucala',
+        name: 'Laucala Bay / USP Feeder Node',
+        shortName: 'USP / Laucala',
+        type: 'FEEDER_NODE',
+        coords: [-18.1489, 178.4455],
+        chargers: 1,
+        couplingBays: 0,
+        floodSafe: true,
+        desc: 'University & Coastal Satellite Feeder Standby'
+      },
+      tamavua: {
+        id: 'tamavua',
+        name: 'Tamavua / Princes Rd Node',
+        shortName: 'Tamavua Ridge',
+        type: 'FEEDER_NODE',
+        coords: [-18.1055, 178.4435],
+        chargers: 1,
+        couplingBays: 0,
+        floodSafe: true,
+        desc: 'Elevated Inland Feeder & Flood-Resilient Bypass Node'
+      },
+      makoi: {
+        id: 'makoi',
+        name: 'Makoi / Nadera Feeder Node',
+        shortName: 'Makoi / Nadera',
+        type: 'FEEDER_NODE',
+        coords: [-18.0750, 178.4980],
+        chargers: 1,
+        couplingBays: 0,
+        floodSafe: true,
+        desc: 'High-Density Residential Feeder Loop'
+      },
+      nakasi: {
+        id: 'nakasi',
+        name: 'Nakasi Satellite Hub',
+        shortName: 'Nakasi Hub',
+        type: 'FEEDER_NODE',
+        coords: [-18.0610, 178.5160],
+        chargers: 2,
+        couplingBays: 1,
+        floodSafe: true, // Elevated turnaround used as northern terminus during Rewa floods
+        desc: 'Elevated Eastern Corridor Node (Flood Safe-Haven Terminus)'
+      }
+    };
+
+    // Real-world polyline waypoints tracing Kings Road, Princes Road, and Feeders
+    const ROUTES = {
+      kingsTrunk: {
+        id: 'kingsTrunk',
+        name: 'Kings Road Trunk',
+        type: 'TRUNK',
+        color: '#38bdf8',
+        // Suva Terminal -> Walu Bay -> Nabua -> Valelevu -> Makoi -> Nakasi -> Rewa Bridge -> Nausori
+        path: [
+          [-18.1378, 178.4266],
+          [-18.1285, 178.4310],
+          [-18.1210, 178.4425],
+          [-18.1170, 178.4565],
+          [-18.1075, 178.4720],
+          [-18.0933, 178.4856], // Valelevu Hub
+          [-18.0835, 178.4920],
+          [-18.0750, 178.4980], // Makoi
+          [-18.0610, 178.5160], // Nakasi
+          [-18.0445, 178.5255],
+          [-18.0310, 178.5295], // Rewa River Bridge approach
+          [-18.0253, 178.5317]  // Nausori Hub
+        ]
+      },
+      // Flood-safe truncated trunk stopping at Nakasi before Rewa River flats
+      kingsFloodSafe: {
+        id: 'kingsFloodSafe',
+        name: 'Kings Rd (Flood-Safe Nakasi Terminus)',
+        type: 'TRUNK',
+        color: '#38bdf8',
+        path: [
+          [-18.1378, 178.4266],
+          [-18.1285, 178.4310],
+          [-18.1210, 178.4425],
+          [-18.1170, 178.4565],
+          [-18.1075, 178.4720],
+          [-18.0933, 178.4856],
+          [-18.0835, 178.4920],
+          [-18.0750, 178.4980],
+          [-18.0610, 178.5160]
+        ]
+      },
+      feederLaucala: {
+        id: 'feederLaucala',
+        name: 'USP / Laucala Bay Feeder',
+        type: 'FEEDER',
+        color: '#34d399',
+        path: [
+          [-18.1378, 178.4266],
+          [-18.1435, 178.4345],
+          [-18.1489, 178.4455],
+          [-18.1350, 178.4540],
+          [-18.1170, 178.4565]
+        ]
+      },
+      feederTamavua: {
+        id: 'feederTamavua',
+        name: 'Princes Rd / Tamavua Feeder',
+        type: 'FEEDER',
+        color: '#a78bfa',
+        path: [
+          [-18.1378, 178.4266],
+          [-18.1215, 178.4360],
+          [-18.1055, 178.4435],
+          [-18.0960, 178.4630],
+          [-18.0933, 178.4856]
+        ]
+      },
+      feederMakoi: {
+        id: 'feederMakoi',
+        name: 'Valelevu–Makoi–Nakasi Feeder',
+        type: 'FEEDER',
+        color: '#34d399',
+        path: [
+          [-18.0933, 178.4856],
+          [-18.0840, 178.4995],
+          [-18.0750, 178.4980],
+          [-18.0665, 178.5085],
+          [-18.0610, 178.5160]
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. SIMULATION STATE & ENGINEERING CONSTANTS (REPORT SECTION 4–7)
+    // =========================================================================
+    const ENG = {
+      POD_CAPACITY: 10,          // 10 passenger places per pod
+      BUS_CAPACITY: 40,          // Conventional fixed-capacity bus
+      BATTERY_KWH: 40,           // 40 kWh nominal
+      USABLE_RATIO: 0.80,        // 32 kWh usable
+      ENERGY_PER_KM: 0.35,       // 0.35 kWh/km per pod
+      BUS_ENERGY_PER_KM: 1.25,   // Conventional bus kWh/km
+      MAX_SPEED_KMH: 50,         // 50 km/h (13.89 m/s)
+      DECEL_MS2: 3.0,            // 3 m/s^2 braking
+      STOP_DIST_M: 46.0,         // 46.0 m stopping distance at 50 km/h
+      COUPLER_LOAD_KN: 9.0,      // 9 kN nominal inertial load
+      POD_MASS_KG: 3000          // 3,000 kg gross mass
+    };
+
+    const state = {
+      simMinutes: 450,           // 07:30 AM default (Morning Peak)
+      speedMultiplier: 1,        // 0 = paused, 1, 5, 15
+      fleetSize: 16,             // 8 to 24 pods
+      maxCoupledSet: 4,          // 1 to 4 pods
+      maxHeadwayMin: 12,         // SDG 9 min service frequency
+      wheelchairPriority: true,
+      weatherMode: 'NORMAL',     // 'NORMAL' or 'FLOOD'
+      showFixedBuses: true,
+      faultActive: false,
+      selectedPlatoonId: 'FP-TRUNK-01',
+
+      // Objective function weights: Z = w1*C + w2*W + w3*E + w4*U + w5*R
+      weights: {
+        w1: 0.20,
+        w2: 0.30,
+        w3: 0.20,
+        w4: 0.20,
+        w5: 0.10
+      },
+
+      // Active entities
+      platoons: [],
+      fixedBuses: [],
+      hubInventory: {
+        suva: { parked: 3, charging: 2, avgSoc: 84, bayStatus: 'COUPLING READY' },
+        valelevu: { parked: 2, charging: 1, avgSoc: 79, bayStatus: 'SPLIT STANDBY' },
+        nausori: { parked: 2, charging: 2, avgSoc: 88, bayStatus: 'COUPLING READY' }
+      },
+      logs: [],
+      lastPeriodTag: ''
+    };
+
+    // =========================================================================
+    // 3. LEAFLET MAP INITIALIZATION
+    // =========================================================================
+    const map = L.map('corridorMap', {
+      center: [-18.085, 178.482],
+      zoom: 12,
+      zoomControl: true
+    });
+
+    // CartoDB Dark Matter crisp basemap
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO | FLOW-POD AI Suva–Nausori',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Layer Groups
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    const hubLayerGroup = L.layerGroup().addTo(map);
+    const vehicleLayerGroup = L.layerGroup().addTo(map);
+
+    let floodZoneCircle = null;
+
+    function renderCorridorGeometry() {
+      routeLayerGroup.clearLayers();
+      hubLayerGroup.clearLayers();
+
+      // Draw Trunk Route
+      const activeTrunk = state.weatherMode === 'FLOOD' ? ROUTES.kingsFloodSafe : ROUTES.kingsTrunk;
+      L.polyline(activeTrunk.path, {
+        color: '#38bdf8',
+        weight: 6,
+        opacity: 0.28
+      }).addTo(routeLayerGroup);
+
+      L.polyline(activeTrunk.path, {
+        color: '#38bdf8',
+        weight: 3,
+        opacity: 0.9
+      }).addTo(routeLayerGroup);
+
+      // If flood mode, show closed Rewa Bridge segment in dashed red + Flood Zone warning
+      if (state.weatherMode === 'FLOOD') {
+        L.polyline([
+          [-18.0610, 178.5160],
+          [-18.0445, 178.5255],
+          [-18.0310, 178.5295],
+          [-18.0253, 178.5317]
+        ], {
+          color: '#f43f5e',
+          weight: 4,
+          dashArray: '6, 8',
+          opacity: 0.85
+        }).addTo(routeLayerGroup);
+
+        floodZoneCircle = L.circle([-18.0310, 178.5295], {
+          radius: 1350,
+          color: '#f43f5e',
+          fillColor: '#f43f5e',
+          fillOpacity: 0.16,
+          weight: 1.5,
+          dashArray: '4, 4'
+        }).addTo(routeLayerGroup).bindTooltip('REWA RIVER FLOOD ZONE: Pod Entry Prohibited', {
+          permanent: false,
+          direction: 'top'
+        });
+      }
+
+      // Draw Feeder Branches
+      [ROUTES.feederLaucala, ROUTES.feederTamavua, ROUTES.feederMakoi].forEach(route => {
+        L.polyline(route.path, {
+          color: route.color,
+          weight: 2.5,
+          dashArray: '6, 6',
+          opacity: 0.8
+        }).addTo(routeLayerGroup);
+      });
+
+      // Plot Smart Mobility Hubs & Feeder Nodes
+      Object.values(HUBS).forEach(hub => {
+        const isSuspended = state.weatherMode === 'FLOOD' && !hub.floodSafe;
+        let badgeColor = hub.type === 'MAIN_HUB' ? '#38bdf8' : hub.type === 'SPLIT_HUB' ? '#c084fc' : '#34d399';
+        if (isSuspended) badgeColor = '#f43f5e';
+
+        const size = hub.type === 'FEEDER_NODE' ? 14 : 20;
+        const iconHtml = `
+          <div style="position:relative; width:${size}px; height:${size}px; display:flex; align-items:center; justify-content:center;">
+            <div class="hub-pulse" style="position:absolute; inset:-4px; border-radius:9999px; border:2px solid ${badgeColor};"></div>
+            <div style="width:${size}px; height:${size}px; border-radius:9999px; background:#070b14; border:3px solid ${badgeColor}; box-shadow:0 0 10px ${badgeColor};"></div>
+          </div>
+        `;
+
+        const marker = L.marker(hub.coords, {
+          icon: L.divIcon({
+            html: iconHtml,
+            className: '',
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2]
+          })
+        }).addTo(hubLayerGroup);
+
+        marker.bindPopup(`
+          <div style="font-family:Inter,sans-serif; min-width:200px; color:#0f172a;">
+            <div style="font-weight:700; font-size:13px; margin-bottom:2px;">${hub.name}</div>
+            <div style="font-size:11px; color:#475569; margin-bottom:6px;">${hub.desc}</div>
+            <div style="font-size:11px; font-family:monospace; background:#f1f5f9; padding:4px 6px; border-radius:6px;">
+              Chargers: <b>${hub.chargers}</b> | Coupling Bays: <b>${hub.couplingBays}</b><br/>
+              Status: <b style="color:${isSuspended ? '#e11d48' : '#059669'}">${isSuspended ? 'FLOOD SUSPENDED' : 'OPERATIONAL'}</b>
+            </div>
+          </div>
+        `);
+
+        marker.bindTooltip(hub.shortName, {
+          permanent: hub.type !== 'FEEDER_NODE',
+          direction: 'right',
+          offset: [10, 0],
+          className: 'bg-slate-950/90 text-slate-200 border border-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold shadow'
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. DEMAND MODEL & AI ROLLING-HORIZON DISPATCH LOGIC
+    // =========================================================================
+    function getDemandProfile(minutes) {
+      const hour = minutes / 60;
+      // Morning Peak (06:30 - 09:00): heavy Nausori -> Suva surge
+      if (hour >= 6.5 && hour <= 9.0) {
+        return {
+          period: 'Morning Peak',
+          colorClass: 'text-amber-400',
+          trunkPods: Math.min(state.maxCoupledSet, 4),
+          waveDemand: 38,
+          totalCorridorDemand: 112,
+          directionBias: 'INBOUND_SUVA',
+          feederDemand: 9
+        };
+      }
+      // Evening Peak (16:00 - 18:45): heavy Suva -> Nausori outbound surge
+      if (hour >= 16.0 && hour <= 18.75) {
+        return {
+          period: 'Evening Peak',
+          colorClass: 'text-rose-400',
+          trunkPods: Math.min(state.maxCoupledSet, 3),
+          waveDemand: 28,
+          totalCorridorDemand: 96,
+          directionBias: 'OUTBOUND_NAUSORI',
+          feederDemand: 8
+        };
+      }
+      // Night Low Demand (20:30 - 23:30): minimum accessibility frequency
+      if (hour >= 20.5 || hour < 6.0) {
+        return {
+          period: 'Night Accessibility',
+          colorClass: 'text-indigo-400',
+          trunkPods: 1,
+          waveDemand: 6,
+          totalCorridorDemand: 22,
+          directionBias: 'BALANCED',
+          feederDemand: 3
+        };
+      }
+      // Off-Peak Midday (09:00 - 16:00): low scattered demand, 1 pod + feeder splits
+      return {
+        period: 'Off-Peak Midday',
+        colorClass: 'text-sky-400',
+        trunkPods: 1,
+        waveDemand: 9,
+        totalCorridorDemand: 44,
+        directionBias: 'BALANCED',
+        feederDemand: 6
+      };
+    }
+
+    function addLog(msg, level = 'INFO') {
+      const hh = String(Math.floor(state.simMinutes / 60)).padStart(2, '0');
+      const mm = String(Math.floor(state.simMinutes % 60)).padStart(2, '0');
+      const color = level === 'WARN' ? 'text-amber-400' : level === 'ALERT' ? 'text-rose-400' : level === 'AI' ? 'text-sky-400' : 'text-emerald-400';
+      state.logs.unshift({ time: `${hh}:${mm}`, msg, color });
+      if (state.logs.length > 25) state.logs.pop();
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const container = document.getElementById('dispatchLogContainer');
+      container.innerHTML = state.logs.map(entry => `
+        <div class="leading-tight">
+          <span class="text-slate-500">[${entry.time}]</span>
+          <span class="${entry.color}">${entry.msg}</span>
+        </div>
+      `).join('');
+    }
+
+    // Initialize or Reconfigure Platoons & Baseline Buses based on Demand & Fleet Size
+    function initializeVehicles() {
+      const profile = getDemandProfile(state.simMinutes);
+      const trunkRouteId = state.weatherMode === 'FLOOD' ? 'kingsFloodSafe' : 'kingsTrunk';
+
+      // Respect fleet size budget
+      let remainingPods = state.fleetSize;
+
+      // Trunk Platoon 1 (Primary Corridor Express)
+      const p1Count = Math.min(profile.trunkPods, remainingPods, state.maxCoupledSet);
+      remainingPods -= p1Count;
+
+      // Trunk Platoon 2 (Counter-flow Corridor)
+      const p2Count = Math.min(Math.max(1, profile.trunkPods - 1), remainingPods, state.maxCoupledSet);
+      remainingPods -= p2Count;
+
+      // Satellite Feeder Pods (Single decoupled pods serving USP, Tamavua, Makoi)
+      const f1Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f1Count;
+      const f2Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f2Count;
+      const f3Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f3Count;
+
+      const buildPodArray = (count, baseOcc, baseSoc) => {
+        return Array.from({ length: count }, (_, idx) => ({
+          podCode: `P${idx + 1}`,
+          passengers: Math.min(ENG.POD_CAPACITY, Math.max(2, Math.round(baseOcc + (idx % 2 === 0 ? 1 : -1)))),
+          soc: Math.max(38, Math.min(98, baseSoc - idx * 3)),
+          wheelchairOccupied: state.wheelchairPriority && idx === 0 && baseOcc >= 5
+        }));
+      };
+
+      const avgTrunkOcc = profile.period === 'Morning Peak' ? 9.2 : profile.period === 'Evening Peak' ? 8.8 : 7.5;
+
+      state.platoons = [
+        {
+          id: 'FP-TRUNK-01',
+          label: 'Trunk Express 01',
+          routeId: trunkRouteId,
+          progress: 0.18,
+          direction: 1,
+          speedKmh: 48,
+          pods: buildPodArray(p1Count, avgTrunkOcc, 89),
+          couplerLocked: p1Count > 1,
+          status: p1Count > 1 ? `COUPLED (${p1Count} PODS)` : 'SOLO TRUNK'
+        },
+        {
+          id: 'FP-TRUNK-02',
+          label: 'Trunk Express 02',
+          routeId: trunkRouteId,
+          progress: 0.74,
+          direction: -1,
+          speedKmh: 46,
+          pods: buildPodArray(p2Count, avgTrunkOcc - 0.8, 82),
+          couplerLocked: p2Count > 1,
+          status: p2Count > 1 ? `COUPLED (${p2Count} PODS)` : 'SOLO TRUNK'
+        }
+      ];
+
+      if (f1Count > 0) {
+        state.platoons.push({
+          id: 'FP-FEED-USP',
+          label: 'USP Laucala Feeder',
+          routeId: 'feederLaucala',
+          progress: 0.35,
+          direction: 1,
+          speedKmh: 38,
+          pods: buildPodArray(1, profile.feederDemand, 76),
+          couplerLocked: false,
+          status: 'DECOUPLED FEEDER'
+        });
+      }
+
+      if (f2Count > 0) {
+        state.platoons.push({
+          id: 'FP-FEED-TMV',
+          label: 'Tamavua Ridge Feeder',
+          routeId: 'feederTamavua',
+          progress: 0.60,
+          direction: -1,
+          speedKmh: 36,
+          pods: buildPodArray(1, Math.max(3, profile.feederDemand - 1), 84),
+          couplerLocked: false,
+          status: 'DECOUPLED FEEDER'
+        });
+      }
+
+      if (f3Count > 0) {
+        state.platoons.push({
+          id: 'FP-FEED-MKI',
+          label: 'Makoi–Nakasi Feeder',
+          routeId: 'feederMakoi',
+          progress: 0.25,
+          direction: 1,
+          speedKmh: 40,
+          pods: buildPodArray(1, profile.feederDemand, 91),
+          couplerLocked: false,
+          status: 'DECOUPLED FEEDER'
+        });
+      }
+
+      // Distribute remaining pods across the 3 main hubs for charging & standby
+      const activePodSum = state.platoons.reduce((sum, p) => sum + p.pods.length, 0);
+      const idlePods = Math.max(0, state.fleetSize - activePodSum);
+      state.hubInventory.suva.parked = Math.ceil(idlePods * 0.45);
+      state.hubInventory.suva.charging = Math.min(3, Math.ceil(state.hubInventory.suva.parked * 0.6));
+      state.hubInventory.valelevu.parked = Math.floor(idlePods * 0.25);
+      state.hubInventory.valelevu.charging = Math.min(2, state.hubInventory.valelevu.parked);
+      state.hubInventory.nausori.parked = Math.max(0, idlePods - state.hubInventory.suva.parked - state.hubInventory.valelevu.parked);
+      state.hubInventory.nausori.charging = Math.min(2, state.hubInventory.nausori.parked);
+
+      // Conventional Fixed-Capacity 40-Seat Buses (Baseline Comparison)
+      state.fixedBuses = [
+        { id: 'BUS-40-A', routeId: trunkRouteId, progress: 0.10, direction: 1, capacity: 40, passengers: profile.period.includes('Peak') ? 38 : 11 },
+        { id: 'BUS-40-B', routeId: trunkRouteId, progress: 0.52, direction: -1, capacity: 40, passengers: profile.period.includes('Peak') ? 34 : 9 },
+        { id: 'BUS-40-C', routeId: trunkRouteId, progress: 0.85, direction: 1, capacity: 40, passengers: profile.period.includes('Peak') ? 29 : 8 }
+      ];
+
+      if (!state.platoons.find(p => p.id === state.selectedPlatoonId)) {
+        state.selectedPlatoonId = state.platoons[0].id;
+      }
+    }
+
+    // Interpolate Lat/Lng along multi-point polyline
+    function getPointAlongPath(path, t) {
+      const clampedT = Math.max(0, Math.min(1, t));
+      const totalSegments = path.length - 1;
+      const exactIdx = clampedT * totalSegments;
+      const idx = Math.min(Math.floor(exactIdx), totalSegments - 1);
+      const segT = exactIdx - idx;
+
+      const p1 = path[idx];
+      const p2 = path[idx + 1];
+      return [
+        p1[0] + (p2[0] - p1[0]) * segT,
+        p1[1] + (p2[1] - p1[1]) * segT
+      ];
+    }
+
+    // =========================================================================
+    // 5. RENDER MAP VEHICLES, TELEMETRY, SCHEMATIC & KPI METRICS
+    // =========================================================================
+    function renderVehiclesOnMap() {
+      vehicleLayerGroup.clearLayers();
+
+      // Render Conventional Fixed Buses (if toggled ON)
+      if (state.showFixedBuses) {
+        state.fixedBuses.forEach(bus => {
+          const route = ROUTES[bus.routeId];
+          if (!route) return;
+          const pos = getPointAlongPath(route.path, bus.progress);
+          const utilPct = Math.round((bus.passengers / bus.capacity) * 100);
+
+          const busHtml = `
+            <div style="background:#1e293b; border:2px solid #f59e0b; color:#fde68a; border-radius:6px; padding:2px 5px; font-family:monospace; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.6);">
+              BUS ${bus.passengers}/40 (${utilPct}%)
+            </div>
+          `;
+          L.marker(pos, {
+            icon: L.divIcon({ html: busHtml, className: '', iconSize: [96, 22], iconAnchor: [48, 11] })
+          }).addTo(vehicleLayerGroup);
+        });
+      }
+
+      // Render Modular FLOW-POD Platoons (1 to 4 coupled units)
+      state.platoons.forEach(platoon => {
+        const route = ROUTES[platoon.routeId];
+        if (!route) return;
+        const pos = getPointAlongPath(route.path, platoon.progress);
+        const podCount = platoon.pods.length;
+        const totalPax = platoon.pods.reduce((s, p) => s + p.passengers, 0);
+        const totalCap = podCount * ENG.POD_CAPACITY;
+        const isSelected = platoon.id === state.selectedPlatoonId;
+        const isStoppedFault = state.faultActive && platoon.id === 'FP-TRUNK-01';
+
+        const borderColor = isStoppedFault ? '#f43f5e' : isSelected ? '#ffffff' : podCount > 1 ? '#38bdf8' : '#34d399';
+        const bgColor = isStoppedFault ? '#881337' : '#0f172a';
+
+        // Visual linked pod capsules representing 1–4 coupled pods
+        const podBlocks = platoon.pods.map(p => `
+          <span style="display:inline-block; width:9px; height:12px; border-radius:2px; background:${isStoppedFault ? '#fb7185' : podCount > 1 ? '#38bdf8' : '#34d399'}; border:1px solid #070b14;"></span>
+        `).join('<span style="display:inline-block; width:2px; height:4px; background:#94a3b8;"></span>');
+
+        const markerHtml = `
+          <div style="background:${bgColor}; border:2px solid ${borderColor}; border-radius:8px; padding:3px 6px; box-shadow:0 4px 14px rgba(0,0,0,0.75); cursor:pointer; display:inline-flex; flex-direction:column; align-items:center; gap:2px; transform:translate(-50%, -50%);">
+            <div style="display:flex; align-items:center; gap:1px;">${podBlocks}</div>
+            <div style="font-family:monospace; font-size:10px; font-weight:700; color:#f8fafc; white-space:nowrap;">
+              ${podCount}P • ${totalPax}/${totalCap} pax
+            </div>
+          </div>
+        `;
+
+        const marker = L.marker(pos, {
+          icon: L.divIcon({ html: markerHtml, className: '', iconSize: [0, 0] }),
+          zIndexOffset: isSelected ? 1000 : 500
+        }).addTo(vehicleLayerGroup);
+
+        marker.on('click', () => {
+          state.selectedPlatoonId = platoon.id;
+          updateTelemetryInspector();
+          renderVehiclesOnMap();
+        });
+      });
+    }
+
+    function updateKPIsAndUI() {
+      const profile = getDemandProfile(state.simMinutes);
+
+      // Clock & Period Display
+      const hh = String(Math.floor(state.simMinutes / 60)).padStart(2, '0');
+      const mm = String(Math.floor(state.simMinutes % 60)).padStart(2, '0');
+      document.getElementById('simClockDisplay').textContent = `${hh}:${mm}`;
+
+      const periodEl = document.getElementById('simPeriodLabel');
+      periodEl.textContent = profile.period;
+      periodEl.className = `text-[10px] font-semibold uppercase tracking-wider ${profile.colorClass}`;
+      document.getElementById('demandSurgeBadge').textContent = `${profile.waveDemand} pax/wave`;
+
+      // Log period transitions automatically
+      if (state.lastPeriodTag !== profile.period) {
+        state.lastPeriodTag = profile.period;
+        initializeVehicles();
+        addLog(`Demand shift -> ${profile.period}: AI reconfigured trunk platoons to ${profile.trunkPods}-pod sets & satellite feeders.`, 'AI');
+      }
+
+      // Compute Live Fleet & Baseline Metrics
+      const activePodsCount = state.platoons.reduce((s, p) => s + p.pods.length, 0);
+      const deployedPodSeats = activePodsCount * ENG.POD_CAPACITY;
+      const totalCarriedPax = state.platoons.reduce((s, p) => s + p.pods.reduce((ps, pod) => ps + pod.passengers, 0), 0);
+
+      // Modular Seat Utilization (%)
+      const podUtilization = deployedPodSeats > 0 ? Math.min(98.5, (totalCarriedPax / deployedPodSeats) * 100) : 0;
+
+      // Equivalent Fixed-Capacity Buses needed to cover the same corridors (minimum 4 buses @ 40 seats = 160 seats)
+      const equivalentBusCount = Math.max(3, Math.ceil(totalCarriedPax / 26));
+      const fixedBusSeats = equivalentBusCount * ENG.BUS_CAPACITY;
+      const fixedUtilization = Math.min(95, (totalCarriedPax / fixedBusSeats) * 100);
+
+      // Energy Intensity (kWh / passenger-km): report cites 0.35 kWh/km per pod => 0.04375 kWh/pax-km at 8 pax
+      const avgPaxPerPod = activePodsCount > 0 ? totalCarriedPax / activePodsCount : 8;
+      const energyIntensity = (ENG.ENERGY_PER_KM / Math.max(1, avgPaxPerPod)).toFixed(4);
+      const fixedBusEnergyIntensity = ((equivalentBusCount * ENG.BUS_ENERGY_PER_KM) / Math.max(1, totalCarriedPax)).toFixed(3);
+
+      // Objective Function Z = w1*C + w2*W + w3*E + w4*U + w5*R (normalized)
+      const { w1, w2, w3, w4, w5 } = state.weights;
+      const normCost = activePodsCount / 16;
+      const waitMinutes = Math.max(2.4, (state.maxHeadwayMin * 0.42) - (w2 * 1.8) + (state.weatherMode === 'FLOOD' ? 2.1 : 0));
+      const normWait = waitMinutes / 15;
+      const normEnergy = parseFloat(energyIntensity) / 0.10;
+      const unmetPax = Math.max(0, Math.round((profile.totalCorridorDemand - deployedPodSeats * 1.35) * (1 - w4 * 0.5)));
+      const normUnmet = unmetPax / 25;
+      const normRepo = (0.18 * (1 - w5 * 0.4));
+
+      const zScore = (w1 * normCost + w2 * normWait + w3 * normEnergy + w4 * normUnmet + w5 * normRepo).toFixed(3);
+
+      // Wasted seat-km reduction
+      const podUnusedSeats = Math.max(0, deployedPodSeats - totalCarriedPax);
+      const busUnusedSeats = Math.max(1, fixedBusSeats - totalCarriedPax);
+      const wasteReductionPct = Math.min(94, Math.max(35, Math.round((1 - podUnusedSeats / busUnusedSeats) * 100)));
+
+      // Update DOM KPIs
+      document.getElementById('liveZScoreBadge').textContent = `Z = ${zScore}`;
+      document.getElementById('kpiPodUtil').textContent = `${podUtilization.toFixed(1)}%`;
+      document.getElementById('kpiFixedUtil').textContent = `${fixedUtilization.toFixed(1)}%`;
+      document.getElementById('kpiPodUtilBar').style.width = `${podUtilization.toFixed(1)}%`;
+
+      document.getElementById('kpiEnergyIntensity').textContent = energyIntensity;
+      document.getElementById('kpiFixedEnergy').textContent = fixedBusEnergyIntensity;
+
+      document.getElementById('kpiWaitTime').innerHTML = `${waitMinutes.toFixed(1)} <span class="text-xs font-normal text-slate-400">min</span>`;
+      document.getElementById('kpiUnmetPax').textContent = unmetPax;
+      document.getElementById('kpiFixedWait').textContent = `${(waitMinutes * 2.15).toFixed(1)} min`;
+
+      document.getElementById('kpiSeatSaved').textContent = `-${wasteReductionPct}%`;
+      document.getElementById('kpiActivePods').textContent = `${activePodsCount}/${state.fleetSize}`;
+
+      document.getElementById('liveTotalDemand').textContent = totalCarriedPax;
+      document.getElementById('tablePodSeats').textContent = `${deployedPodSeats} seats (${activePodsCount} pods)`;
+      document.getElementById('tablePodEff').textContent = `${podUtilization.toFixed(1)}%`;
+      document.getElementById('tableBusSeats').textContent = `${fixedBusSeats} seats (${equivalentBusCount} buses)`;
+      document.getElementById('tableBusEff').textContent = `${fixedUtilization.toFixed(1)}%`;
+
+      updateTelemetryInspector();
+      renderHubCards();
+    }
+
+    // Render AutoCAD Figure 2 Hatched-Seat Schematic & Platoon Telemetry
+    function updateTelemetryInspector() {
+      const selectorBar = document.getElementById('platoonSelectorBar');
+      selectorBar.innerHTML = state.platoons.map(p => {
+        const active = p.id === state.selectedPlatoonId;
+        return `
+          <button onclick="selectPlatoon('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap border transition ${
+            active
+              ? 'bg-sky-500/20 border-sky-400 text-sky-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+          }">
+            ${p.id} (${p.pods.length}P)
+          </button>
+        `;
+      }).join('');
+
+      const platoon = state.platoons.find(p => p.id === state.selectedPlatoonId) || state.platoons[0];
+      if (!platoon) return;
+
+      document.getElementById('inspectedPlatoonBadge').textContent = `${platoon.id} • ${platoon.pods.length} POD${platoon.pods.length > 1 ? 'S' : ''}`;
+
+      const visualizer = document.getElementById('podSchematicVisualizer');
+      visualizer.innerHTML = platoon.pods.map((pod, pIdx) => {
+        // Generate 10 seats (2 rows x 5 columns) with hatched pattern for occupied seats
+        let seatsHtml = '';
+        for (let s = 0; s < 10; s++) {
+          let cls = 'seat-empty';
+          if (s === 0 && pod.wheelchairOccupied) {
+            cls = 'seat-wheelchair';
+          } else if (s < pod.passengers) {
+            cls = 'seat-occupied';
+          }
+          seatsHtml += `<div class="w-3.5 h-3.5 rounded-[3px] ${cls}" title="Seat ${s + 1}"></div>`;
+        }
+
+        const couplerHtml = pIdx < platoon.pods.length - 1
+          ? `<div class="flex flex-col items-center justify-center px-0.5" title="Mechanical Latch + Authenticated Data Link">
+               <div class="w-3 h-1.5 bg-emerald-400 rounded-sm"></div>
+               <span class="text-[8px] font-mono text-emerald-400 mt-0.5">LOCK</span>
+             </div>`
+          : '';
+
+        return `
+          <div class="bg-slate-900 border border-slate-700 rounded-lg p-1.5 flex flex-col items-center shrink-0">
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-1">
+              <span class="font-bold text-slate-200">${pod.podCode}</span>
+              <span class="${pod.soc < 45 ? 'text-amber-400' : 'text-emerald-400'}">${Math.round(pod.soc)}%</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              ${seatsHtml}
+            </div>
+            <div class="text-[9px] font-mono text-slate-400 mt-1">${pod.passengers}/10 pax</div>
+          </div>
+          ${couplerHtml}
+        `;
+      }).join('');
+
+      const routeObj = ROUTES[platoon.routeId];
+      const isFaultStopped = state.faultActive && platoon.id === 'FP-TRUNK-01';
+      const currentSpeed = isFaultStopped ? 0 : platoon.speedKmh;
+      const stopDist = ((currentSpeed / 3.6) * 1.0 + Math.pow(currentSpeed / 3.6, 2) / (2 * ENG.DECEL_MS2)).toFixed(1);
+
+      document.getElementById('inspRoute').textContent = routeObj ? routeObj.name : 'Corridor';
+      document.getElementById('inspSpeed').textContent = `${currentSpeed} km/h (${stopDist}m)`;
+      document.getElementById('inspCoupler').textContent = isFaultStopped
+        ? 'SAFE-STOP LOCKED'
+        : platoon.pods.length > 1 ? 'LATCH + DATA OK' : 'SOLO MODE';
+      document.getElementById('inspCoupler').className = isFaultStopped
+        ? 'text-rose-400 font-bold'
+        : platoon.pods.length > 1 ? 'text-emerald-400 font-semibold' : 'text-sky-400 font-semibold';
+    }
+
+    window.selectPlatoon = function(id) {
+      state.selectedPlatoonId = id;
+      updateTelemetryInspector();
+      renderVehiclesOnMap();
+    };
+
+    function renderHubCards() {
+      const container = document.getElementById('hubStatusCards');
+      const hubList = [
+        { key: 'suva', title: 'Suva Municipal Terminal', tag: 'MAIN HUB', color: 'sky' },
+        { key: 'valelevu', title: 'Valelevu / Nasinu Hub', tag: 'COUPLING SPLIT', color: 'purple' },
+        { key: 'nausori', title: 'Nausori Town Bus Stand', tag: state.weatherMode === 'FLOOD' ? 'FLOOD CLOSED' : 'MAIN HUB', color: state.weatherMode === 'FLOOD' ? 'rose' : 'emerald' }
+      ];
+
+      container.innerHTML = hubList.map(h => {
+        const inv = state.hubInventory[h.key];
+        const isClosed = h.key === 'nausori' && state.weatherMode === 'FLOOD';
+        return `
+          <div class="bg-slate-950/90 border ${isClosed ? 'border-rose-500/50' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-200">${h.title}</span>
+                <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-${h.color}-500/15 text-${h.color}-400 border border-${h.color}-500/30">${h.tag}</span>
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 mt-1">
+                Standby: <strong class="text-white">${isClosed ? 0 : inv.parked}</strong> pods • Charging: <strong class="text-emerald-400">${isClosed ? 0 : inv.charging}</strong>
+              </div>
+            </div>
+            <div class="text-right font-mono">
+              <div class="text-xs font-bold ${isClosed ? 'text-rose-400' : 'text-emerald-400'}">${isClosed ? 'REROUTED' : inv.avgSoc + '% SoC'}</div>
+              <div class="text-[10px] text-slate-500">${isClosed ? 'Nakasi Safe Bay' : inv.bayStatus}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. MAIN ANIMATION & ROLLING-HORIZON STEP LOOP
+    // =========================================================================
+    let lastTimestamp = 0;
+    function simulationLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dtSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (state.speedMultiplier > 0) {
+        // Advance simulation clock (1x = 1 sim minute per 2.5 real seconds for smooth observation)
+        state.simMinutes += dtSec * 0.4 * state.speedMultiplier;
+        if (state.simMinutes >= 1380) state.simMinutes = 300; // Wrap 23:00 -> 05:00
+        document.getElementById('timeSlider').value = Math.floor(state.simMinutes);
+
+        // Move active FLOW-POD platoons
+        state.platoons.forEach(platoon => {
+          // If fault test active on FP-TRUNK-01, hold stationary with mechanical locks engaged
+          if (state.faultActive && platoon.id === 'FP-TRUNK-01') return;
+
+          const routeFactor = platoon.routeId.includes('kings') ? 0.011 : 0.018;
+          platoon.progress += platoon.direction * dtSec * routeFactor * Math.sqrt(state.speedMultiplier);
+
+          // Drain battery proportionally (0.35 kWh/km) and recharge at terminal turnaround
+          platoon.pods.forEach(pod => {
+            pod.soc = Math.max(32, pod.soc - dtSec * 0.08 * state.speedMultiplier);
+          });
+
+          if (platoon.progress >= 1) {
+            platoon.progress = 1;
+            platoon.direction = -1;
+            platoon.pods.forEach(pod => { if (pod.soc < 50) pod.soc = 88; });
+          } else if (platoon.progress <= 0) {
+            platoon.progress = 0;
+            platoon.direction = 1;
+            platoon.pods.forEach(pod => { if (pod.soc < 50) pod.soc = 90; });
+          }
+        });
+
+        // Move baseline fixed-capacity buses
+        state.fixedBuses.forEach(bus => {
+          bus.progress += bus.direction * dtSec * 0.0095 * Math.sqrt(state.speedMultiplier);
+          if (bus.progress >= 1) { bus.progress = 1; bus.direction = -1; }
+          if (bus.progress <= 0) { bus.progress = 0; bus.direction = 1; }
+        });
+
+        renderVehiclesOnMap();
+        updateKPIsAndUI();
+      }
+
+      requestAnimationFrame(simulationLoop);
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & UI CONTROLS
+    // =========================================================================
+    // Speed Buttons
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.speedMultiplier = Number(btn.dataset.speed);
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          b.className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        });
+        btn.className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-sky-500 text-slate-950 shadow-sm transition';
+      });
+    });
+
+    // Time Slider & Quick Presets
+    document.getElementById('timeSlider').addEventListener('input', (e) => {
+      state.simMinutes = Number(e.target.value);
+      updateKPIsAndUI();
+    });
+
+    document.querySelectorAll('.preset-time-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.simMinutes = Number(btn.dataset.time);
+        document.getElementById('timeSlider').value = state.simMinutes;
+        state.lastPeriodTag = ''; // Force immediate platoon reconfiguration
+        updateKPIsAndUI();
+        renderVehiclesOnMap();
+      });
+    });
+
+    // Fleet Size & Max Set Length
+    document.getElementById('fleetSizeSlider').addEventListener('input', (e) => {
+      state.fleetSize = Number(e.target.value);
+      document.getElementById('fleetSizeVal').textContent = state.fleetSize;
+      document.getElementById('fleetSeatsVal').textContent = state.fleetSize * 10;
+      initializeVehicles();
+      updateKPIsAndUI();
+      renderVehiclesOnMap();
+    });
+
+    document.getElementById('maxSetSlider').addEventListener('input', (e) => {
+      state.maxCoupledSet = Number(e.target.value);
+      const labels = {
+        1: '1 Pod (Solo Only)',
+        2: '2 Pods (Validated Trial)',
+        3: '3 Pods (Evening Set)',
+        4: '4 Pods (Conceptual Max)'
+      };
+      document.getElementById('maxSetLabel').textContent = labels[state.maxCoupledSet];
+      initializeVehicles();
+      addLog(`Max coupled set length updated to ${state.maxCoupledSet} pod(s).`, 'AI');
+      updateKPIsAndUI();
+      renderVehiclesOnMap();
+    });
+
+    document.getElementById('headwaySlider').addEventListener('input', (e) => {
+      state.maxHeadwayMin = Number(e.target.value);
+      document.getElementById('headwayVal').textContent = state.maxHeadwayMin;
+      updateKPIsAndUI();
+    });
+
+    document.getElementById('wheelchairToggle').addEventListener('change', (e) => {
+      state.wheelchairPriority = e.target.checked;
+      initializeVehicles();
+      updateTelemetryInspector();
+    });
+
+    // Objective Function Weights
+    ['w1', 'w2', 'w3', 'w4', 'w5'].forEach(key => {
+      document.getElementById(`${key}Slider`).addEventListener('input', (e) => {
+        state.weights[key] = parseFloat(e.target.value);
+        document.getElementById(`${key}Val`).textContent = state.weights[key].toFixed(2);
+        updateKPIsAndUI();
+      });
+    });
+
+    document.getElementById('resetWeightsBtn').addEventListener('click', () => {
+      state.weights = { w1: 0.20, w2: 0.30, w3: 0.20, w4: 0.20, w5: 0.10 };
+      ['w1', 'w2', 'w3', 'w4', 'w5'].forEach(k => {
+        document.getElementById(`${k}Slider`).value = state.weights[k];
+        document.getElementById(`${k}Val`).textContent = state.weights[k].toFixed(2);
+      });
+      updateKPIsAndUI();
+    });
+
+    // Weather / Rewa River Flood Resilience Toggle
+    document.getElementById('weatherNormalBtn').addEventListener('click', () => {
+      state.weatherMode = 'NORMAL';
+      document.getElementById('weatherNormalBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 flex items-center justify-center gap-1.5 transition';
+      document.getElementById('weatherFloodBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-rose-950/50 flex items-center justify-center gap-1.5 transition';
+      document.getElementById('headerWeatherBadge').textContent = 'SUVA–NAUSORI CORRIDOR • NORMAL';
+      document.getElementById('headerWeatherBadge').className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      document.getElementById('floodProtocolNote').textContent = 'Standard Kings Rd & Rewa Bridge corridor active. All 7 hubs & feeder nodes operational.';
+      renderCorridorGeometry();
+      initializeVehicles();
+      addLog('Normal weather restored: Full Kings Rd corridor & Nausori Main Hub reopened.', 'INFO');
+      updateKPIsAndUI();
+      renderVehiclesOnMap();
+    });
+
+    document.getElementById('weatherFloodBtn').addEventListener('click', () => {
+      state.weatherMode = 'FLOOD';
+      document.getElementById('weatherFloodBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/25 border border-rose-500 text-rose-200 flex items-center justify-center gap-1.5 transition';
+      document.getElementById('weatherNormalBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1.5 transition';
+      document.getElementById('headerWeatherBadge').textContent = 'REWA FLOOD ALERT • SAFE REROUTE';
+      document.getElementById('headerWeatherBadge').className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      document.getElementById('floodProtocolNote').textContent = 'SAFETY PROTOCOL: Rewa Bridge & Nausori flats closed. Pods truncated at elevated Nakasi Hub.';
+      renderCorridorGeometry();
+      initializeVehicles();
+      addLog('REWA FLOOD ALERT: Pods prohibited from floodwaters. Truncated trunk to elevated Nakasi Hub.', 'ALERT');
+      updateKPIsAndUI();
+      renderVehiclesOnMap();
+    });
+
+    // Safe-Stop & Coupling Fault Injection
+    document.getElementById('triggerFaultTestBtn').addEventListener('click', () => {
+      state.faultActive = true;
+      state.selectedPlatoonId = 'FP-TRUNK-01';
+      document.getElementById('faultBanner').classList.remove('hidden');
+      addLog('FAULT TEST: Data-link loss simulated on FP-TRUNK-01 -> Coordinated 3.0 m/s² safe stop (46.0m); coupler latch retained.', 'ALERT');
+      updateTelemetryInspector();
+      renderVehiclesOnMap();
+    });
+
+    document.getElementById('clearFaultBtn').addEventListener('click', () => {
+      state.faultActive = false;
+      document.getElementById('faultBanner').classList.add('hidden');
+      addLog('Fault cleared: Authenticated data link & brake checks verified; FP-TRUNK-01 resumed.', 'INFO');
+      updateTelemetryInspector();
+      renderVehiclesOnMap();
+    });
+
+    // Toggle Fixed Bus Baseline Overlay
+    document.getElementById('toggleCompareOverlayBtn').addEventListener('click', () => {
+      state.showFixedBuses = !state.showFixedBuses;
+      const badge = document.getElementById('compareToggleState');
+      badge.textContent = state.showFixedBuses ? 'ON' : 'OFF';
+      badge.className = state.showFixedBuses ? 'text-emerald-400' : 'text-slate-400';
+      renderVehiclesOnMap();
+    });
+
+    // Map Quick Focus Buttons
+    document.querySelectorAll('.map-focus-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.focus;
+        if (target === 'corridor') map.flyTo([-18.085, 178.482], 12);
+        if (target === 'suva') map.flyTo(HUBS.suva.coords, 14);
+        if (target === 'valelevu') map.flyTo(HUBS.valelevu.coords, 14);
+        if (target === 'nausori') map.flyTo(HUBS.nausori.coords, 14);
+      });
+    });
+
+    // Engineering Specs Modal
+    document.getElementById('openSpecsModalBtn').addEventListener('click', () => {
+      document.getElementById('specsModal').classList.remove('hidden');
+    });
+    document.getElementById('closeSpecsModalBtn').addEventListener('click', () => {
+      document.getElementById('specsModal').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 8. BOOTSTRAP APPLICATION ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('load', () => {
+      renderCorridorGeometry();
+      initializeVehicles();
+      addLog('FLOW-POD AI Digital Twin initialized on Suva–Nausori Corridor (Kings Rd + 3 Satellite Feeders).', 'INFO');
+      addLog('Morning Peak (07:30): Coupled 4-pod trunk platoon dispatched; decoupled pods serving USP & Tamavua.', 'AI');
+      updateKPIsAndUI();
+      renderVehiclesOnMap();
+      requestAnimationFrame(simulationLoop);
+    });
+  </script>
+</body>
+</html>
