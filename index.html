@@ -44,7 +44,7 @@
   </script>
 
   <style>
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       background-color: #070b14;
       color: #e2e8f0;
@@ -63,7 +63,6 @@
       background: #090e1a !important;
       font-family: 'Inter', sans-serif;
     }
-    /* Keyless OpenStreetMap Dark Engineering Filter (toggleable) */
     .osm-dark-tiles .leaflet-tile-pane {
       filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(95%) saturate(75%);
     }
@@ -161,7 +160,6 @@
 
   <!-- TOP COMMAND HEADER -->
   <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-    <!-- Brand & Project Title -->
     <div class="flex items-center gap-3">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
         <i data-lucide="train-front" class="w-5 h-5 text-slate-950 stroke-[2.4]"></i>
@@ -175,9 +173,12 @@
           <span id="headerWeatherBadge" class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
             SUVA–NAUSORI CORRIDOR • NORMAL
           </span>
+          <span id="roadSnapBadge" class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-slate-800 text-sky-300 border border-slate-700">
+            ROAD LOCK: SNAPPING...
+          </span>
         </div>
         <p class="text-[11px] text-slate-400 hidden sm:block">
-          Data-Driven Reconfigurable Modular Electric Transit • Kings Rd Trunk &amp; Satellite Feeder Digital Twin
+          Road-Bounded Modular Electric Transit • Kings Rd Trunk &amp; Satellite Feeder Digital Twin
         </p>
       </div>
     </div>
@@ -194,7 +195,6 @@
 
       <div class="h-6 w-px bg-slate-800 mx-1"></div>
 
-      <!-- Speed Controls -->
       <div class="flex items-center gap-1" role="group" aria-label="Simulation Speed">
         <button data-speed="0" class="speed-btn px-2 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition" title="Pause">
           <i data-lucide="pause" class="w-3.5 h-3.5 inline"></i>
@@ -218,10 +218,10 @@
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE: 3-COLUMN ADAPTIVE GRID -->
+  <!-- MAIN WORKSPACE -->
   <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
 
-    <!-- LEFT PANEL: PEAK HOUR, FLEET & OPTIMIZATION CONTROLS (3 COLS ON XL) -->
+    <!-- LEFT PANEL -->
     <section class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3 max-h-none lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto pr-0.5">
 
       <!-- 1. Peak Hour & Time-of-Day Control Card -->
@@ -234,7 +234,6 @@
           <span id="demandSurgeBadge" class="text-[11px] font-mono font-semibold text-amber-400">38 pax/wave</span>
         </div>
 
-        <!-- Time Slider (300 mins = 05:00 to 1380 mins = 23:00) -->
         <div class="mb-2.5">
           <input id="timeSlider" type="range" min="300" max="1380" step="5" value="450" class="w-full" />
           <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
@@ -246,7 +245,6 @@
           </div>
         </div>
 
-        <!-- Preset Peak Buttons -->
         <div class="grid grid-cols-2 gap-1.5">
           <button data-time="450" class="preset-time-btn px-2.5 py-2 rounded-xl text-left bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 transition">
             <div class="text-[11px] font-bold text-amber-300 flex items-center justify-between">
@@ -289,7 +287,6 @@
           Fleet &amp; Coupling Parameters
         </h2>
 
-        <!-- Fleet Size Slider -->
         <div>
           <div class="flex justify-between text-xs mb-1">
             <span class="text-slate-400">Total Corridor Pod Fleet</span>
@@ -298,7 +295,6 @@
           <input id="fleetSizeSlider" type="range" min="8" max="24" step="2" value="16" class="w-full" />
         </div>
 
-        <!-- Max Set Length Slider -->
         <div>
           <div class="flex justify-between text-xs mb-1">
             <span class="text-slate-400">Max Coupled Set Length</span>
@@ -313,7 +309,6 @@
           </div>
         </div>
 
-        <!-- Accessibility & Minimum Frequency -->
         <div class="pt-1 border-t border-slate-800/80 space-y-2">
           <div class="flex justify-between text-xs">
             <span class="text-slate-400">Max Service Headway (SDG 9)</span>
@@ -390,7 +385,6 @@
           Resilience &amp; Safety Validation
         </h2>
 
-        <!-- Weather / Rewa River Flood Toggle -->
         <div class="grid grid-cols-2 gap-1.5">
           <button id="weatherNormalBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 flex items-center justify-center gap-1.5 transition">
             <i data-lucide="sun" class="w-3.5 h-3.5"></i>
@@ -402,10 +396,9 @@
           </button>
         </div>
         <p id="floodProtocolNote" class="text-[11px] text-slate-400 leading-snug">
-          Standard Kings Rd &amp; Rewa Bridge corridor active. All 7 hubs &amp; feeder nodes operational.
+          Standard Kings Rd &amp; Rewa Bridge road network active. All pods bound to approved road geometry.
         </p>
 
-        <!-- Safe-Stop & Coupling Fault Injection Button -->
         <button id="triggerFaultTestBtn" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 flex items-center justify-center gap-2 transition">
           <i data-lucide="octagon-alert" class="w-4 h-4"></i>
           <span>Simulate Comm Loss / 46m Safe-Stop Test</span>
@@ -413,39 +406,38 @@
       </div>
     </section>
 
-    <!-- CENTER PANEL: LIVE SUVA–NAUSORI GEOLOCATION MAP & DISPATCH LOG (5 COLS ON XL) -->
+    <!-- CENTER PANEL: LIVE SUVA–NAUSORI GEOLOCATION MAP & DISPATCH LOG -->
     <section class="lg:col-span-8 xl:col-span-5 flex flex-col gap-3">
       <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[460px] lg:min-h-[600px]">
-        <!-- Map Canvas -->
         <div id="corridorMap" class="w-full h-full min-h-[460px] lg:min-h-[600px] z-10"></div>
 
-        <!-- Floating Top-Right Basemap Style Switcher (100% Self-Contained Vector GIS + Optional OSM) -->
+        <!-- Floating Top-Right Basemap Style Switcher -->
         <div class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl p-1 text-[11px] shadow-lg">
-          <button data-basemap="vectorGis" class="basemap-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition" title="Self-Contained Suva–Nausori GIS Vector Map (Zero API / Zero 403)">
-            Vector GIS
-          </button>
-          <button data-basemap="osmDark" class="basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition" title="OpenStreetMap Dark Mode">
+          <button data-basemap="osmDark" class="basemap-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition" title="OpenStreetMap Dark Mode">
             OSM Dark
           </button>
           <button data-basemap="osmLight" class="basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition" title="OpenStreetMap Standard">
             OSM Light
           </button>
+          <button data-basemap="vectorGis" class="basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition" title="Self-Contained Suva–Nausori GIS Vector Map">
+            Vector GIS
+          </button>
         </div>
 
         <!-- Floating Top-Left Corridor Legend Overlay -->
-        <div class="absolute top-3 left-14 z-20 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl px-3 py-2 text-[11px] shadow-lg max-w-[260px] pointer-events-auto">
+        <div class="absolute top-3 left-14 z-20 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl px-3 py-2 text-[11px] shadow-lg max-w-[270px] pointer-events-auto">
           <div class="font-bold text-slate-200 mb-1 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
-            Suva–Nausori Corridor (19.4 km)
+            Road-Bounded Corridor (19.4 km)
           </div>
           <div class="space-y-1 text-slate-400">
             <div class="flex items-center gap-2">
               <span class="w-3 h-1 bg-sky-400 rounded-full inline-block"></span>
-              <span>Kings Rd Trunk (2–4 Coupled Pods)</span>
+              <span>Kings Rd Trunk (Road-Snapped)</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-3 h-0.5 border-t-2 border-dashed border-emerald-400 inline-block"></span>
-              <span>Satellite Feeders (1 Pod Split)</span>
+              <span>Satellite Feeders (Road-Snapped)</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>
@@ -454,7 +446,7 @@
           </div>
         </div>
 
-        <!-- Floating Bottom-Left Active Fault Banner (Hidden unless triggered) -->
+        <!-- Floating Bottom-Left Active Fault Banner -->
         <div id="faultBanner" class="hidden absolute bottom-14 left-3 right-3 z-30 bg-slate-950/95 backdrop-blur border-2 border-rose-500 rounded-xl p-3 fault-active-card">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5">
@@ -496,20 +488,18 @@
         <div class="flex items-center justify-between mb-1.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
-            Rolling-Horizon AI Dispatch &amp; Coupling Log
+            Rolling-Horizon AI Dispatch &amp; Road-Bound Log
           </h3>
           <span class="text-[10px] font-mono text-slate-500">Live Telemetry Stream</span>
         </div>
-        <div id="dispatchLogContainer" class="h-28 overflow-y-auto space-y-1 font-mono text-[11px] bg-slate-950/90 border border-slate-800/80 rounded-xl p-2">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="dispatchLogContainer" class="h-28 overflow-y-auto space-y-1 font-mono text-[11px] bg-slate-950/90 border border-slate-800/80 rounded-xl p-2"></div>
       </div>
     </section>
 
-    <!-- RIGHT PANEL: KPI COMPARISON, POD SCHEMATIC & HUB INVENTORY (4 COLS ON XL) -->
+    <!-- RIGHT PANEL -->
     <section class="lg:col-span-12 xl:col-span-4 flex flex-col gap-3 max-h-none lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto pr-0.5">
 
-      <!-- 1. Comparative KPI Dashboard: FLOW-POD AI vs Conventional Fixed Bus -->
+      <!-- 1. Comparative KPI Dashboard -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
         <div class="flex items-center justify-between mb-2.5">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
@@ -521,9 +511,7 @@
           </span>
         </div>
 
-        <!-- Primary KPI Comparison Grid -->
         <div class="grid grid-cols-2 gap-2 mb-3">
-          <!-- Seat Utilization -->
           <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
             <div class="text-[10px] uppercase tracking-wider text-slate-400">Seat Utilization</div>
             <div class="flex items-baseline justify-between mt-1">
@@ -535,7 +523,6 @@
             </div>
           </div>
 
-          <!-- Energy Intensity -->
           <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
             <div class="text-[10px] uppercase tracking-wider text-slate-400">Energy Intensity</div>
             <div class="flex items-baseline justify-between mt-1">
@@ -547,7 +534,6 @@
             </div>
           </div>
 
-          <!-- Average Passenger Wait -->
           <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
             <div class="text-[10px] uppercase tracking-wider text-slate-400">Avg Wait &amp; Unmet</div>
             <div class="flex items-baseline justify-between mt-1">
@@ -559,7 +545,6 @@
             </div>
           </div>
 
-          <!-- Unused Seat Reduction -->
           <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
             <div class="text-[10px] uppercase tracking-wider text-slate-400">Wasted Seat-km</div>
             <div class="flex items-baseline justify-between mt-1">
@@ -572,7 +557,6 @@
           </div>
         </div>
 
-        <!-- Mini Comparison Table: Report Benchmark vs Live Simulation -->
         <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2 text-[11px]">
           <div class="flex justify-between text-slate-400 font-semibold pb-1 border-b border-slate-800">
             <span>Fleet Mode (Live Demand: <strong id="liveTotalDemand" class="text-white">84</strong> pax)</span>
@@ -592,7 +576,7 @@
         </div>
       </div>
 
-      <!-- 2. Interactive Pod Platoon & AutoCAD Hatched-Seat Schematic Inspector -->
+      <!-- 2. Interactive Pod Platoon & Hatched-Seat Schematic Inspector -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
@@ -604,12 +588,8 @@
           </span>
         </div>
 
-        <!-- Platoon Selector Pills -->
-        <div id="platoonSelectorBar" class="flex gap-1.5 overflow-x-auto pb-2 mb-2">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="platoonSelectorBar" class="flex gap-1.5 overflow-x-auto pb-2 mb-2"></div>
 
-        <!-- Visual Modular Pod Train Schematic (Matching Figure 2 Hatched Seats) -->
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 mb-2.5">
           <div class="flex items-center justify-between text-[10px] text-slate-400 mb-2">
             <span>Schematic (4.0m × 2.0m per pod • 10 pax/pod)</span>
@@ -618,15 +598,12 @@
               <span class="inline-flex items-center gap-1"><span class="w-2 h-2 seat-wheelchair inline-block"></span>Accessible</span>
             </span>
           </div>
-          <div id="podSchematicVisualizer" class="flex items-center justify-center gap-1.5 overflow-x-auto py-1 min-h-[76px]">
-            <!-- Dynamic modular pod SVG/HTML blocks rendered here -->
-          </div>
+          <div id="podSchematicVisualizer" class="flex items-center justify-center gap-1.5 overflow-x-auto py-1 min-h-[76px]"></div>
         </div>
 
-        <!-- Engineering Telemetry Readout -->
         <div class="grid grid-cols-3 gap-1.5 text-[11px] font-mono">
           <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
-            <div class="text-[9px] text-slate-500 uppercase">Route / State</div>
+            <div class="text-[9px] text-slate-500 uppercase">Road Bound</div>
             <div id="inspRoute" class="text-slate-200 font-semibold truncate">Kings Trunk</div>
           </div>
           <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
@@ -634,8 +611,8 @@
             <div id="inspSpeed" class="text-sky-400 font-semibold">48 km/h (43m)</div>
           </div>
           <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2">
-            <div class="text-[9px] text-slate-500 uppercase">Coupler Lock</div>
-            <div id="inspCoupler" class="text-emerald-400 font-semibold">LATCHED OK</div>
+            <div class="text-[9px] text-slate-500 uppercase">Road / Lock</div>
+            <div id="inspCoupler" class="text-emerald-400 font-semibold">BOUND + LOCKED</div>
           </div>
         </div>
       </div>
@@ -650,21 +627,19 @@
           <span class="text-[10px] font-mono text-slate-400">40 kWh • 80% Usable</span>
         </div>
 
-        <div id="hubStatusCards" class="space-y-2">
-          <!-- Dynamically populated for Suva Terminal, Valelevu Split Hub, Nausori Hub -->
-        </div>
+        <div id="hubStatusCards" class="space-y-2"></div>
       </div>
 
     </section>
   </main>
 
-  <!-- ENGINEERING ASSUMPTIONS MODAL (From Report Section 4, 5, 6) -->
+  <!-- ENGINEERING ASSUMPTIONS MODAL -->
   <div id="specsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
         <div>
           <h3 class="text-base font-bold text-white">FLOW-POD AI Engineering Design Baseline</h3>
-          <p class="text-xs text-slate-400">WFEO Hackathon 2027 • Suva–Nausori Corridor Case Study Parameters</p>
+          <p class="text-xs text-slate-400">WFEO Hackathon 2027 • Suva–Nausori Road-Bounded Transit Parameters</p>
         </div>
         <button id="closeSpecsModalBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -684,11 +659,11 @@
           </ul>
         </div>
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
-          <div class="font-bold text-emerald-400 mb-1.5">Safety &amp; Control Architecture</div>
+          <div class="font-bold text-emerald-400 mb-1.5">Safety &amp; Road-Bound Control</div>
           <ul class="space-y-1 text-slate-300 font-mono text-[11px]">
             <li>• Stopping Distance: 46.0 m @ 50 km/h (3 m/s²)</li>
             <li>• Coupler Inertial Load: 9.0 kN nominal</li>
-            <li>• Coupling: Tapered alignment + mechanical latch</li>
+            <li>• Route Constraint: Arc-length clamped to road</li>
             <li>• HV Isolation: No high-voltage sharing across pods</li>
             <li>• Decoupling Rule: Only at rest + park brake set</li>
             <li>• Flood Protocol: Zero driving in floodwaters</li>
@@ -697,7 +672,7 @@
       </div>
 
       <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
-        <div class="font-bold text-amber-400 mb-1.5">Report Section 5.3 Illustrative Capacity Benchmark</div>
+        <div class="font-bold text-amber-400 mb-1.5">Illustrative Capacity Benchmark</div>
         <table class="w-full text-left font-mono text-[11px]">
           <thead>
             <tr class="text-slate-400 border-b border-slate-800">
@@ -745,11 +720,10 @@
 
   <!-- SIMULATION ENGINE SCRIPT -->
   <script>
-    // Initialize Lucide Icons
     lucide.createIcons();
 
     // =========================================================================
-    // 1. REAL-WORLD GEOLOCATION DATA: SUVA – NASINU – NAUSORI CORRIDOR, FIJI
+    // 1. REAL-WORLD HUBS & ROAD-ANCHORED CONTROL POINTS (SUVA–NAUSORI)
     // =========================================================================
     const HUBS = {
       suva: {
@@ -761,7 +735,7 @@
         chargers: 6,
         couplingBays: 2,
         floodSafe: true,
-        desc: 'Primary Southern Terminus • Charging, Maintenance & 4-Pod Controlled Coupling Bay'
+        desc: 'Primary Southern Terminus • Charging & 4-Pod Coupling Bay'
       },
       valelevu: {
         id: 'valelevu',
@@ -772,7 +746,7 @@
         chargers: 4,
         couplingBays: 2,
         floodSafe: true,
-        desc: 'Mid-Corridor Coupling/Decoupling & Satellite Feeder Split Hub'
+        desc: 'Mid-Corridor Coupling/Decoupling & Feeder Split Hub'
       },
       nausori: {
         id: 'nausori',
@@ -782,8 +756,8 @@
         coords: [-18.0253, 178.5317],
         chargers: 5,
         couplingBays: 2,
-        floodSafe: false, // Near Rewa River low-lying flats during severe flood alert
-        desc: 'Northern Terminus (Rewa Bridge Gateway) • Charging & Coupling Bay'
+        floodSafe: false,
+        desc: 'Northern Terminus (Rewa Bridge Gateway)'
       },
       laucala: {
         id: 'laucala',
@@ -805,18 +779,7 @@
         chargers: 1,
         couplingBays: 0,
         floodSafe: true,
-        desc: 'Elevated Inland Feeder & Flood-Resilient Bypass Node'
-      },
-      makoi: {
-        id: 'makoi',
-        name: 'Makoi / Nadera Feeder Node',
-        shortName: 'Makoi / Nadera',
-        type: 'FEEDER_NODE',
-        coords: [-18.0750, 178.4980],
-        chargers: 1,
-        couplingBays: 0,
-        floodSafe: true,
-        desc: 'High-Density Residential Feeder Loop'
+        desc: 'Elevated Inland Feeder & Flood Bypass Node'
       },
       nakasi: {
         id: 'nakasi',
@@ -826,132 +789,293 @@
         coords: [-18.0610, 178.5160],
         chargers: 2,
         couplingBays: 1,
-        floodSafe: true, // Elevated turnaround used as northern terminus during Rewa floods
-        desc: 'Elevated Eastern Corridor Node (Flood Safe-Haven Terminus)'
+        floodSafe: true,
+        desc: 'Elevated Eastern Corridor Node (Flood Safe-Haven)'
       }
     };
 
-    // Real-world polyline waypoints tracing Kings Road, Princes Road, and Feeders
-    const ROUTES = {
+    // Road control points along real roads; snapped via OSRM with dense road-following fallback
+    const ROUTE_SPECS = {
       kingsTrunk: {
         id: 'kingsTrunk',
         name: 'Kings Road Trunk',
         type: 'TRUNK',
         color: '#38bdf8',
-        // Suva Terminal -> Walu Bay -> Nabua -> Valelevu -> Makoi -> Nakasi -> Rewa Bridge -> Nausori
-        path: [
-          [-18.1378, 178.4266],
-          [-18.1285, 178.4310],
-          [-18.1210, 178.4425],
-          [-18.1170, 178.4565],
-          [-18.1075, 178.4720],
-          [-18.0933, 178.4856], // Valelevu Hub
-          [-18.0835, 178.4920],
-          [-18.0750, 178.4980], // Makoi
-          [-18.0610, 178.5160], // Nakasi
-          [-18.0445, 178.5255],
-          [-18.0310, 178.5295], // Rewa River Bridge approach
-          [-18.0253, 178.5317]  // Nausori Hub
-        ]
-      },
-      // Flood-safe truncated trunk stopping at Nakasi before Rewa River flats
-      kingsFloodSafe: {
-        id: 'kingsFloodSafe',
-        name: 'Kings Rd (Flood-Safe Nakasi Terminus)',
-        type: 'TRUNK',
-        color: '#38bdf8',
-        path: [
-          [-18.1378, 178.4266],
-          [-18.1285, 178.4310],
-          [-18.1210, 178.4425],
-          [-18.1170, 178.4565],
-          [-18.1075, 178.4720],
-          [-18.0933, 178.4856],
-          [-18.0835, 178.4920],
-          [-18.0750, 178.4980],
-          [-18.0610, 178.5160]
-        ]
+        controlPoints: [
+          [-18.1378, 178.4266], // Suva Bus Stand
+          [-18.1332, 178.4294], // Harris St / Rodwell Rd
+          [-18.1258, 178.4368], // Walu Bay / Foster Rd junction
+          [-18.1208, 178.4426], // Nabua / Kings Rd
+          [-18.1168, 178.4565], // Kinoya / Kings Rd
+          [-18.1062, 178.4728], // Tacirua / Kings Rd
+          [-18.0933, 178.4856], // Valelevu Rd / Kings Rd
+          [-18.0825, 178.4932], // Nadera / Kings Rd
+          [-18.0748, 178.4986], // Makoi / Kings Rd
+          [-18.0610, 178.5160], // Nakasi / Kings Rd
+          [-18.0435, 178.5258], // Laqere / Kings Rd
+          [-18.0308, 178.5296], // Rewa Bridge approach
+          [-18.0253, 178.5317]  // Nausori Town
+        ],
+        path: [],
+        cumDistM: [],
+        totalLengthM: 1,
+        maxSafeS: 1.0
       },
       feederLaucala: {
         id: 'feederLaucala',
         name: 'USP / Laucala Bay Feeder',
         type: 'FEEDER',
         color: '#34d399',
-        path: [
-          [-18.1378, 178.4266],
-          [-18.1435, 178.4345],
-          [-18.1489, 178.4455],
-          [-18.1350, 178.4540],
-          [-18.1170, 178.4565]
-        ]
+        controlPoints: [
+          [-18.1378, 178.4266], // Suva
+          [-18.1415, 178.4335], // Queen Elizabeth Dr
+          [-18.1489, 178.4455], // Laucala Bay Rd / USP
+          [-18.1342, 178.4535], // Fletcher Rd
+          [-18.1168, 178.4565]  // Kings Rd merge
+        ],
+        path: [],
+        cumDistM: [],
+        totalLengthM: 1,
+        maxSafeS: 1.0
       },
       feederTamavua: {
         id: 'feederTamavua',
         name: 'Princes Rd / Tamavua Feeder',
         type: 'FEEDER',
         color: '#a78bfa',
-        path: [
-          [-18.1378, 178.4266],
-          [-18.1215, 178.4360],
-          [-18.1055, 178.4435],
-          [-18.0960, 178.4630],
-          [-18.0933, 178.4856]
-        ]
+        controlPoints: [
+          [-18.1378, 178.4266], // Suva
+          [-18.1245, 178.4355], // Princes Rd lower
+          [-18.1055, 178.4435], // Princes Rd / Tamavua
+          [-18.0968, 178.4640], // Ratu Dovi / Caubati connector
+          [-18.0933, 178.4856]  // Valelevu Hub
+        ],
+        path: [],
+        cumDistM: [],
+        totalLengthM: 1,
+        maxSafeS: 1.0
       },
       feederMakoi: {
         id: 'feederMakoi',
         name: 'Valelevu–Makoi–Nakasi Feeder',
         type: 'FEEDER',
         color: '#34d399',
-        path: [
-          [-18.0933, 178.4856],
-          [-18.0840, 178.4995],
-          [-18.0750, 178.4980],
-          [-18.0665, 178.5085],
-          [-18.0610, 178.5160]
-        ]
+        controlPoints: [
+          [-18.0933, 178.4856], // Valelevu
+          [-18.0842, 178.4990], // Nadera / Kasavu
+          [-18.0748, 178.4986], // Makoi
+          [-18.0665, 178.5082], // Airport Rd / Nakasi
+          [-18.0610, 178.5160]  // Nakasi Hub
+        ],
+        path: [],
+        cumDistM: [],
+        totalLengthM: 1,
+        maxSafeS: 1.0
       }
     };
 
+    // Haversine distance in meters between two [lat, lng] points
+    function haversineMeters(a, b) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b[0] - a[0]);
+      const dLng = toRad(b[1] - a[1]);
+      const lat1 = toRad(a[0]);
+      const lat2 = toRad(b[0]);
+      const h =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    // Densify fallback polyline so pods never jump across wide gaps even offline
+    function densifyPolyline(pts, stepMeters = 60) {
+      if (!pts || pts.length < 2) return pts || [];
+      const dense = [pts[0]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const segLen = haversineMeters(p1, p2);
+        const steps = Math.max(1, Math.ceil(segLen / stepMeters));
+        for (let k = 1; k <= steps; k++) {
+          const t = k / steps;
+          dense.push([p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t]);
+        }
+      }
+      return dense;
+    }
+
+    // Build cumulative arc-length table along a road polyline
+    function indexRouteArcLength(route) {
+      const path = route.path;
+      const cum = [0];
+      let total = 0;
+      for (let i = 0; i < path.length - 1; i++) {
+        total += haversineMeters(path[i], path[i + 1]);
+        cum.push(total);
+      }
+      route.cumDistM = cum;
+      route.totalLengthM = Math.max(1, total);
+
+      // Compute flood-safe upper bound s along kingsTrunk up to Nakasi [-18.0610, 178.5160]
+      if (route.id === 'kingsTrunk') {
+        const nakasi = HUBS.nakasi.coords;
+        let bestIdx = path.length - 1;
+        let bestDist = Infinity;
+        for (let i = 0; i < path.length; i++) {
+          const d = haversineMeters(path[i], nakasi);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        route.maxSafeS = Math.min(1.0, Math.max(0.1, cum[bestIdx] / route.totalLengthM));
+      } else {
+        route.maxSafeS = 1.0;
+      }
+    }
+
+    // Seed dense fallback paths immediately
+    Object.values(ROUTE_SPECS).forEach(r => {
+      r.path = densifyPolyline(r.controlPoints, 50);
+      indexRouteArcLength(r);
+    });
+
+    // Snap routes to actual drivable roads via OSRM
+    async function snapRoutesToRealRoads() {
+      const badge = document.getElementById('roadSnapBadge');
+      let snappedCount = 0;
+
+      await Promise.all(
+        Object.values(ROUTE_SPECS).map(async route => {
+          try {
+            const coordsStr = route.controlPoints
+              .map(pt => `${pt[1].toFixed(6)},${pt[0].toFixed(6)}`)
+              .join(';');
+            const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3500);
+            const res = await fetch(url, { signal: controller.signal });
+            clearTimeout(timer);
+
+            if (!res.ok) return;
+            const data = await res.json();
+            const geoCoords = data?.routes?.[0]?.geometry?.coordinates;
+            if (Array.isArray(geoCoords) && geoCoords.length >= 2) {
+              route.path = geoCoords.map(([lng, lat]) => [lat, lng]);
+              indexRouteArcLength(route);
+              snappedCount++;
+            }
+          } catch (_) {
+            // Keep dense road-aligned fallback cleanly
+          }
+        })
+      );
+
+      if (snappedCount === Object.keys(ROUTE_SPECS).length) {
+        badge.textContent = 'ROAD LOCK: OSRM REAL ROADS';
+        badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        addLog('All corridor & feeder routes snapped to real road geometry via OSRM.', 'INFO');
+      } else if (snappedCount > 0) {
+        badge.textContent = `ROAD LOCK: ${snappedCount}/4 OSRM + GRID`;
+        badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+      } else {
+        badge.textContent = 'ROAD LOCK: BOUNDED CORRIDOR';
+        badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-slate-800 text-sky-300 border border-slate-700';
+      }
+
+      renderCorridorGeometry();
+      renderVehiclesOnMap();
+    }
+
     // =========================================================================
-    // 2. SIMULATION STATE & ENGINEERING CONSTANTS (REPORT SECTION 4–7)
+    // 2. ROAD-BOUNDARY ENFORCEMENT & ARC-LENGTH POSITIONING
+    // =========================================================================
+    function getEffectiveUpperBound(route) {
+      if (!route) return 1.0;
+      if (state.weatherMode === 'FLOOD' && route.id === 'kingsTrunk') {
+        return route.maxSafeS;
+      }
+      return 1.0;
+    }
+
+    function boundVehicleToRoad(vehicle) {
+      const route = ROUTE_SPECS[vehicle.routeId] || ROUTE_SPECS.kingsTrunk;
+      vehicle.routeId = route.id;
+      const upperBound = getEffectiveUpperBound(route);
+      if (typeof vehicle.progress !== 'number' || Number.isNaN(vehicle.progress)) {
+        vehicle.progress = 0;
+      }
+      if (vehicle.progress > upperBound) {
+        vehicle.progress = upperBound;
+        vehicle.direction = -1;
+      } else if (vehicle.progress < 0) {
+        vehicle.progress = 0;
+        vehicle.direction = 1;
+      }
+      return route;
+    }
+
+    function getPointAlongRoadArcLength(route, s) {
+      const upper = getEffectiveUpperBound(route);
+      const clampedS = Math.max(0, Math.min(upper, s));
+      const targetDist = clampedS * route.totalLengthM;
+      const cum = route.cumDistM;
+      const path = route.path;
+
+      if (!path || path.length === 0) return HUBS.suva.coords;
+      if (path.length === 1 || targetDist <= 0) return [...path[0]];
+
+      let lo = 0;
+      let hi = cum.length - 1;
+      while (lo < hi - 1) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] <= targetDist) lo = mid;
+        else hi = mid;
+      }
+
+      const segStartDist = cum[lo];
+      const segEndDist = cum[hi];
+      const segSpan = Math.max(1e-6, segEndDist - segStartDist);
+      const alpha = Math.max(0, Math.min(1, (targetDist - segStartDist) / segSpan));
+
+      const p1 = path[lo];
+      const p2 = path[hi];
+      return [
+        p1[0] + (p2[0] - p1[0]) * alpha,
+        p1[1] + (p2[1] - p1[1]) * alpha
+      ];
+    }
+
+    // =========================================================================
+    // 3. SIMULATION STATE & ENGINEERING CONSTANTS
     // =========================================================================
     const ENG = {
-      POD_CAPACITY: 10,          // 10 passenger places per pod
-      BUS_CAPACITY: 40,          // Conventional fixed-capacity bus
-      BATTERY_KWH: 40,           // 40 kWh nominal
-      USABLE_RATIO: 0.80,        // 32 kWh usable
-      ENERGY_PER_KM: 0.35,       // 0.35 kWh/km per pod
-      BUS_ENERGY_PER_KM: 1.25,   // Conventional bus kWh/km
-      MAX_SPEED_KMH: 50,         // 50 km/h (13.89 m/s)
-      DECEL_MS2: 3.0,            // 3 m/s^2 braking
-      STOP_DIST_M: 46.0,         // 46.0 m stopping distance at 50 km/h
-      COUPLER_LOAD_KN: 9.0,      // 9 kN nominal inertial load
-      POD_MASS_KG: 3000          // 3,000 kg gross mass
+      POD_CAPACITY: 10,
+      BUS_CAPACITY: 40,
+      BATTERY_KWH: 40,
+      USABLE_RATIO: 0.80,
+      ENERGY_PER_KM: 0.35,
+      BUS_ENERGY_PER_KM: 1.25,
+      MAX_SPEED_KMH: 50,
+      DECEL_MS2: 3.0,
+      STOP_DIST_M: 46.0,
+      COUPLER_LOAD_KN: 9.0,
+      POD_MASS_KG: 3000
     };
 
     const state = {
-      simMinutes: 450,           // 07:30 AM default (Morning Peak)
-      speedMultiplier: 1,        // 0 = paused, 1, 5, 15
-      fleetSize: 16,             // 8 to 24 pods
-      maxCoupledSet: 4,          // 1 to 4 pods
-      maxHeadwayMin: 12,         // SDG 9 min service frequency
+      simMinutes: 450,
+      speedMultiplier: 1,
+      fleetSize: 16,
+      maxCoupledSet: 4,
+      maxHeadwayMin: 12,
       wheelchairPriority: true,
-      weatherMode: 'NORMAL',     // 'NORMAL' or 'FLOOD'
+      weatherMode: 'NORMAL',
       showFixedBuses: true,
       faultActive: false,
       selectedPlatoonId: 'FP-TRUNK-01',
-
-      // Objective function weights: Z = w1*C + w2*W + w3*E + w4*U + w5*R
-      weights: {
-        w1: 0.20,
-        w2: 0.30,
-        w3: 0.20,
-        w4: 0.20,
-        w5: 0.10
-      },
-
-      // Active entities
+      weights: { w1: 0.20, w2: 0.30, w3: 0.20, w4: 0.20, w5: 0.10 },
       platoons: [],
       fixedBuses: [],
       hubInventory: {
@@ -964,7 +1088,7 @@
     };
 
     // =========================================================================
-    // 3. LEAFLET MAP INITIALIZATION
+    // 4. LEAFLET MAP & LAYERS
     // =========================================================================
     const map = L.map('corridorMap', {
       center: [-18.085, 178.482],
@@ -972,19 +1096,16 @@
       zoomControl: true
     });
 
-    // Self-Contained Suva–Nausori Vector Basemap Layer (Zero External APIs, Zero 403s, Works 100% on GitHub Pages)
     const vectorBasemapGroup = L.layerGroup();
 
     function buildSelfContainedSuvaNausoriBasemap() {
       vectorBasemapGroup.clearLayers();
-
-      // 1. Suva Peninsula, Nasinu & Nausori Landmass Polygon (accurate coastal geometry)
       const suvaNausoriLandmass = [
-        [-18.180, 178.360], [-18.152, 178.418], [-18.148, 178.423], // Walu Bay / Suva Port
-        [-18.143, 178.423], [-18.149, 178.428], [-18.153, 178.436], // Suva Point
-        [-18.151, 178.448], [-18.146, 178.458], [-18.136, 178.468], // Laucala Bay
-        [-18.122, 178.482], [-18.108, 178.498], [-18.095, 178.515], // Kinoya / Nasinu coast
-        [-18.082, 178.532], [-18.065, 178.555], [-18.040, 178.575], // Rewa Delta east
+        [-18.180, 178.360], [-18.152, 178.418], [-18.148, 178.423],
+        [-18.143, 178.423], [-18.149, 178.428], [-18.153, 178.436],
+        [-18.151, 178.448], [-18.146, 178.458], [-18.136, 178.468],
+        [-18.122, 178.482], [-18.108, 178.498], [-18.095, 178.515],
+        [-18.082, 178.532], [-18.065, 178.555], [-18.040, 178.575],
         [-17.980, 178.575], [-17.980, 178.360]
       ];
       L.polygon(suvaNausoriLandmass, {
@@ -995,11 +1116,10 @@
         interactive: false
       }).addTo(vectorBasemapGroup);
 
-      // 2. Rewa River & Tributary Waterway (Navuso -> Nausori Bridge -> Rewa Delta)
       const rewaRiverPath = [
         [-17.985, 178.518], [-18.005, 178.524], [-18.022, 178.528],
-        [-18.031, 178.5295], // Rewa Bridge crossing
-        [-18.045, 178.536], [-18.065, 178.545], [-18.090, 178.555], [-18.125, 178.565]
+        [-18.031, 178.5295], [-18.045, 178.536], [-18.065, 178.545],
+        [-18.090, 178.555], [-18.125, 178.565]
       ];
       L.polyline(rewaRiverPath, {
         color: '#0c4a6e',
@@ -1008,54 +1128,10 @@
         lineCap: 'round',
         interactive: false
       }).addTo(vectorBasemapGroup);
-      L.polyline(rewaRiverPath, {
-        color: '#0284c7',
-        weight: 2,
-        opacity: 0.45,
-        interactive: false
-      }).addTo(vectorBasemapGroup);
-
-      // 3. Secondary Arterial Road Network (Ratu Mara Rd, Grantham Rd, Fletcher Rd, Bau Rd)
-      const secondaryRoads = [
-        [[-18.1489, 178.4455], [-18.1320, 178.4480], [-18.1170, 178.4565]], // Fletcher Rd
-        [[-18.1380, 178.4380], [-18.1260, 178.4460], [-18.1150, 178.4620]], // Grantham Rd
-        [[-18.0933, 178.4856], [-18.1010, 178.4960], [-18.1080, 178.5040]], // Caubati / Kinoya
-        [[-18.0253, 178.5317], [-18.0150, 178.5420], [-18.0050, 178.5550]]  // Nausori - Bau Rd
-      ];
-      secondaryRoads.forEach(road => {
-        L.polyline(road, {
-          color: '#1e293b',
-          weight: 2,
-          opacity: 0.9,
-          interactive: false
-        }).addTo(vectorBasemapGroup);
-      });
-
-      // 4. Geographic Landmark Labels (Coastlines, Suburbs, River, Harbour)
-      const geoLabels = [
-        { coords: [-18.163, 178.405], text: 'SUVA HARBOUR', style: 'color:#0369a1; letter-spacing:2px; font-weight:700;' },
-        { coords: [-18.156, 178.462], text: 'LAUCALA BAY', style: 'color:#0369a1; letter-spacing:2px; font-weight:700;' },
-        { coords: [-18.055, 178.546], text: 'REWA RIVER', style: 'color:#0284c7; letter-spacing:1.5px; font-weight:700;' },
-        { coords: [-18.124, 178.446], text: 'NABUA / SAMABULA', style: 'color:#475569;' },
-        { coords: [-18.095, 178.468], text: 'NASINU', style: 'color:#475569;' },
-        { coords: [-18.075, 178.498], text: 'MAKOI / NADERA', style: 'color:#475569;' },
-        { coords: [-18.034, 178.522], text: 'REWA BRIDGE', style: 'color:#64748b;' }
-      ];
-      geoLabels.forEach(lbl => {
-        L.marker(lbl.coords, {
-          interactive: false,
-          icon: L.divIcon({
-            className: '',
-            html: `<div style="font-family:'JetBrains Mono',monospace; font-size:9px; white-space:nowrap; pointer-events:none; ${lbl.style}">${lbl.text}</div>`,
-            iconSize: [0, 0]
-          })
-        }).addTo(vectorBasemapGroup);
-      });
     }
 
     buildSelfContainedSuvaNausoriBasemap();
 
-    // Optional Live OpenStreetMap Raster Layer (no API key required)
     const osmRasterLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       subdomains: ['a', 'b', 'c'],
       attribution: '&copy; OpenStreetMap contributors | FLOW-POD AI Suva–Nausori',
@@ -1063,8 +1139,9 @@
       referrerPolicy: 'strict-origin-when-cross-origin'
     });
 
-    let activeBasemapKey = 'vectorGis';
-    vectorBasemapGroup.addTo(map);
+    let activeBasemapKey = 'osmDark';
+    document.getElementById('corridorMap').classList.add('osm-dark-tiles');
+    osmRasterLayer.addTo(map);
 
     function setBasemap(key) {
       if (key === activeBasemapKey) return;
@@ -1087,23 +1164,19 @@
         osmRasterLayer.addTo(map);
       }
 
-      // Update switcher button styles
       document.querySelectorAll('.basemap-btn').forEach(btn => {
-        if (btn.dataset.basemap === key) {
-          btn.className = 'basemap-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition';
-        } else {
-          btn.className = 'basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition';
-        }
+        btn.className = btn.dataset.basemap === key
+          ? 'basemap-btn px-2 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950 transition'
+          : 'basemap-btn px-2 py-1 rounded-lg font-semibold text-slate-300 hover:bg-slate-800 transition';
       });
     }
 
-    // Automatic fallback if external tile host is blocked by network/firewall
     let osmFallbackTriggered = false;
     osmRasterLayer.on('tileerror', () => {
       if (activeBasemapKey !== 'vectorGis' && !osmFallbackTriggered) {
         osmFallbackTriggered = true;
         setBasemap('vectorGis');
-        addLog('External map tiles unreachable -> Switched to Built-in Suva–Nausori Vector GIS.', 'WARN');
+        addLog('OSM tiles unreachable -> Switched to Built-in Suva–Nausori Vector GIS.', 'WARN');
       }
     });
 
@@ -1114,69 +1187,53 @@
       });
     });
 
-    // Layer Groups
     const routeLayerGroup = L.layerGroup().addTo(map);
     const hubLayerGroup = L.layerGroup().addTo(map);
     const vehicleLayerGroup = L.layerGroup().addTo(map);
-
-    let floodZoneCircle = null;
 
     function renderCorridorGeometry() {
       routeLayerGroup.clearLayers();
       hubLayerGroup.clearLayers();
 
-      // Draw Trunk Route
-      const activeTrunk = state.weatherMode === 'FLOOD' ? ROUTES.kingsFloodSafe : ROUTES.kingsTrunk;
-      L.polyline(activeTrunk.path, {
-        color: '#38bdf8',
-        weight: 6,
-        opacity: 0.28
-      }).addTo(routeLayerGroup);
+      const trunk = ROUTE_SPECS.kingsTrunk;
+      const safeLimitIdx = Math.max(1, Math.floor(trunk.path.length * trunk.maxSafeS));
 
-      L.polyline(activeTrunk.path, {
-        color: '#38bdf8',
-        weight: 3,
-        opacity: 0.9
-      }).addTo(routeLayerGroup);
-
-      // If flood mode, show closed Rewa Bridge segment in dashed red + Flood Zone warning
       if (state.weatherMode === 'FLOOD') {
-        L.polyline([
-          [-18.0610, 178.5160],
-          [-18.0445, 178.5255],
-          [-18.0310, 178.5295],
-          [-18.0253, 178.5317]
-        ], {
-          color: '#f43f5e',
-          weight: 4,
-          dashArray: '6, 8',
-          opacity: 0.85
-        }).addTo(routeLayerGroup);
+        // Active road-bounded safe segment (Suva -> Nakasi)
+        const safePath = trunk.path.slice(0, safeLimitIdx + 1);
+        L.polyline(safePath, { color: '#38bdf8', weight: 6, opacity: 0.25 }).addTo(routeLayerGroup);
+        L.polyline(safePath, { color: '#38bdf8', weight: 3.5, opacity: 0.95 }).addTo(routeLayerGroup);
 
-        floodZoneCircle = L.circle([-18.0310, 178.5295], {
+        // Restricted flood-closed road segment (Nakasi -> Nausori)
+        const closedPath = trunk.path.slice(safeLimitIdx);
+        if (closedPath.length >= 2) {
+          L.polyline(closedPath, { color: '#f43f5e', weight: 4, dashArray: '6, 8', opacity: 0.85 }).addTo(routeLayerGroup);
+        }
+
+        L.circle([-18.0310, 178.5295], {
           radius: 1350,
           color: '#f43f5e',
           fillColor: '#f43f5e',
           fillOpacity: 0.16,
           weight: 1.5,
           dashArray: '4, 4'
-        }).addTo(routeLayerGroup).bindTooltip('REWA RIVER FLOOD ZONE: Pod Entry Prohibited', {
-          permanent: false,
-          direction: 'top'
-        });
+        }).addTo(routeLayerGroup).bindTooltip('REWA RIVER FLOOD ZONE: Pod Road Entry Blocked', { direction: 'top' });
+      } else {
+        L.polyline(trunk.path, { color: '#38bdf8', weight: 6, opacity: 0.25 }).addTo(routeLayerGroup);
+        L.polyline(trunk.path, { color: '#38bdf8', weight: 3.5, opacity: 0.92 }).addTo(routeLayerGroup);
       }
 
-      // Draw Feeder Branches
-      [ROUTES.feederLaucala, ROUTES.feederTamavua, ROUTES.feederMakoi].forEach(route => {
+      // Feeder road polylines
+      [ROUTE_SPECS.feederLaucala, ROUTE_SPECS.feederTamavua, ROUTE_SPECS.feederMakoi].forEach(route => {
         L.polyline(route.path, {
           color: route.color,
-          weight: 2.5,
+          weight: 2.8,
           dashArray: '6, 6',
-          opacity: 0.8
+          opacity: 0.85
         }).addTo(routeLayerGroup);
       });
 
-      // Plot Smart Mobility Hubs & Feeder Nodes
+      // Hubs
       Object.values(HUBS).forEach(hub => {
         const isSuspended = state.weatherMode === 'FLOOD' && !hub.floodSafe;
         const color = isSuspended
@@ -1204,17 +1261,6 @@
           })
         }).addTo(hubLayerGroup);
 
-        marker.bindPopup(`
-          <div style="font-family:Inter,sans-serif; min-width:200px; color:#0f172a;">
-            <div style="font-weight:700; font-size:13px; margin-bottom:2px;">${hub.name}</div>
-            <div style="font-size:11px; color:#475569; margin-bottom:6px;">${hub.desc}</div>
-            <div style="font-size:11px; font-family:monospace; background:#f1f5f9; padding:4px 6px; border-radius:6px;">
-              Chargers: <b>${hub.chargers}</b> | Coupling Bays: <b>${hub.couplingBays}</b><br/>
-              Status: <b style="color:${isSuspended ? '#e11d48' : '#059669'}">${isSuspended ? 'FLOOD SUSPENDED' : 'OPERATIONAL'}</b>
-            </div>
-          </div>
-        `);
-
         marker.bindTooltip(hub.shortName, {
           permanent: hub.type !== 'FEEDER_NODE',
           direction: 'right',
@@ -1225,56 +1271,20 @@
     }
 
     // =========================================================================
-    // 4. DEMAND MODEL & AI ROLLING-HORIZON DISPATCH LOGIC
+    // 5. DEMAND MODEL, VEHICLE INITIALIZATION & KINEMATICS
     // =========================================================================
     function getDemandProfile(minutes) {
       const hour = minutes / 60;
-      // Morning Peak (06:30 - 09:00): heavy Nausori -> Suva surge
       if (hour >= 6.5 && hour <= 9.0) {
-        return {
-          period: 'Morning Peak',
-          colorClass: 'text-amber-400',
-          trunkPods: Math.min(state.maxCoupledSet, 4),
-          waveDemand: 38,
-          totalCorridorDemand: 112,
-          directionBias: 'INBOUND_SUVA',
-          feederDemand: 9
-        };
+        return { period: 'Morning Peak', colorClass: 'text-amber-400', trunkPods: Math.min(state.maxCoupledSet, 4), waveDemand: 38, totalCorridorDemand: 112, feederDemand: 9 };
       }
-      // Evening Peak (16:00 - 18:45): heavy Suva -> Nausori outbound surge
       if (hour >= 16.0 && hour <= 18.75) {
-        return {
-          period: 'Evening Peak',
-          colorClass: 'text-rose-400',
-          trunkPods: Math.min(state.maxCoupledSet, 3),
-          waveDemand: 28,
-          totalCorridorDemand: 96,
-          directionBias: 'OUTBOUND_NAUSORI',
-          feederDemand: 8
-        };
+        return { period: 'Evening Peak', colorClass: 'text-rose-400', trunkPods: Math.min(state.maxCoupledSet, 3), waveDemand: 28, totalCorridorDemand: 96, feederDemand: 8 };
       }
-      // Night Low Demand (20:30 - 23:30): minimum accessibility frequency
       if (hour >= 20.5 || hour < 6.0) {
-        return {
-          period: 'Night Accessibility',
-          colorClass: 'text-indigo-400',
-          trunkPods: 1,
-          waveDemand: 6,
-          totalCorridorDemand: 22,
-          directionBias: 'BALANCED',
-          feederDemand: 3
-        };
+        return { period: 'Night Accessibility', colorClass: 'text-indigo-400', trunkPods: 1, waveDemand: 6, totalCorridorDemand: 22, feederDemand: 3 };
       }
-      // Off-Peak Midday (09:00 - 16:00): low scattered demand, 1 pod + feeder splits
-      return {
-        period: 'Off-Peak Midday',
-        colorClass: 'text-sky-400',
-        trunkPods: 1,
-        waveDemand: 9,
-        totalCorridorDemand: 44,
-        directionBias: 'BALANCED',
-        feederDemand: 6
-      };
+      return { period: 'Off-Peak Midday', colorClass: 'text-sky-400', trunkPods: 1, waveDemand: 9, totalCorridorDemand: 44, feederDemand: 6 };
     }
 
     function addLog(msg, level = 'INFO') {
@@ -1296,35 +1306,26 @@
       `).join('');
     }
 
-    // Initialize or Reconfigure Platoons & Baseline Buses based on Demand & Fleet Size
     function initializeVehicles() {
       const profile = getDemandProfile(state.simMinutes);
-      const trunkRouteId = state.weatherMode === 'FLOOD' ? 'kingsFloodSafe' : 'kingsTrunk';
-
-      // Respect fleet size budget
       let remainingPods = state.fleetSize;
 
-      // Trunk Platoon 1 (Primary Corridor Express)
       const p1Count = Math.min(profile.trunkPods, remainingPods, state.maxCoupledSet);
       remainingPods -= p1Count;
 
-      // Trunk Platoon 2 (Counter-flow Corridor)
       const p2Count = Math.min(Math.max(1, profile.trunkPods - 1), remainingPods, state.maxCoupledSet);
       remainingPods -= p2Count;
 
-      // Satellite Feeder Pods (Single decoupled pods serving USP, Tamavua, Makoi)
       const f1Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f1Count;
       const f2Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f2Count;
       const f3Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f3Count;
 
-      const buildPodArray = (count, baseOcc, baseSoc) => {
-        return Array.from({ length: count }, (_, idx) => ({
-          podCode: `P${idx + 1}`,
-          passengers: Math.min(ENG.POD_CAPACITY, Math.max(2, Math.round(baseOcc + (idx % 2 === 0 ? 1 : -1)))),
-          soc: Math.max(38, Math.min(98, baseSoc - idx * 3)),
-          wheelchairOccupied: state.wheelchairPriority && idx === 0 && baseOcc >= 5
-        }));
-      };
+      const buildPodArray = (count, baseOcc, baseSoc) => Array.from({ length: count }, (_, idx) => ({
+        podCode: `P${idx + 1}`,
+        passengers: Math.min(ENG.POD_CAPACITY, Math.max(2, Math.round(baseOcc + (idx % 2 === 0 ? 1 : -1)))),
+        soc: Math.max(38, Math.min(98, baseSoc - idx * 3)),
+        wheelchairOccupied: state.wheelchairPriority && idx === 0 && baseOcc >= 5
+      }));
 
       const avgTrunkOcc = profile.period === 'Morning Peak' ? 9.2 : profile.period === 'Evening Peak' ? 8.8 : 7.5;
 
@@ -1332,24 +1333,20 @@
         {
           id: 'FP-TRUNK-01',
           label: 'Trunk Express 01',
-          routeId: trunkRouteId,
+          routeId: 'kingsTrunk',
           progress: 0.18,
           direction: 1,
           speedKmh: 48,
-          pods: buildPodArray(p1Count, avgTrunkOcc, 89),
-          couplerLocked: p1Count > 1,
-          status: p1Count > 1 ? `COUPLED (${p1Count} PODS)` : 'SOLO TRUNK'
+          pods: buildPodArray(p1Count, avgTrunkOcc, 89)
         },
         {
           id: 'FP-TRUNK-02',
           label: 'Trunk Express 02',
-          routeId: trunkRouteId,
-          progress: 0.74,
+          routeId: 'kingsTrunk',
+          progress: 0.68,
           direction: -1,
           speedKmh: 46,
-          pods: buildPodArray(p2Count, avgTrunkOcc - 0.8, 82),
-          couplerLocked: p2Count > 1,
-          status: p2Count > 1 ? `COUPLED (${p2Count} PODS)` : 'SOLO TRUNK'
+          pods: buildPodArray(p2Count, avgTrunkOcc - 0.8, 82)
         }
       ];
 
@@ -1361,9 +1358,7 @@
           progress: 0.35,
           direction: 1,
           speedKmh: 38,
-          pods: buildPodArray(1, profile.feederDemand, 76),
-          couplerLocked: false,
-          status: 'DECOUPLED FEEDER'
+          pods: buildPodArray(1, profile.feederDemand, 76)
         });
       }
 
@@ -1375,9 +1370,7 @@
           progress: 0.60,
           direction: -1,
           speedKmh: 36,
-          pods: buildPodArray(1, Math.max(3, profile.feederDemand - 1), 84),
-          couplerLocked: false,
-          status: 'DECOUPLED FEEDER'
+          pods: buildPodArray(1, Math.max(3, profile.feederDemand - 1), 84)
         });
       }
 
@@ -1389,13 +1382,10 @@
           progress: 0.25,
           direction: 1,
           speedKmh: 40,
-          pods: buildPodArray(1, profile.feederDemand, 91),
-          couplerLocked: false,
-          status: 'DECOUPLED FEEDER'
+          pods: buildPodArray(1, profile.feederDemand, 91)
         });
       }
 
-      // Distribute remaining pods across the 3 main hubs for charging & standby
       const activePodSum = state.platoons.reduce((sum, p) => sum + p.pods.length, 0);
       const idlePods = Math.max(0, state.fleetSize - activePodSum);
       state.hubInventory.suva.parked = Math.ceil(idlePods * 0.45);
@@ -1405,64 +1395,51 @@
       state.hubInventory.nausori.parked = Math.max(0, idlePods - state.hubInventory.suva.parked - state.hubInventory.valelevu.parked);
       state.hubInventory.nausori.charging = Math.min(2, state.hubInventory.nausori.parked);
 
-      // Conventional Fixed-Capacity 40-Seat Buses (Baseline Comparison)
       state.fixedBuses = [
-        { id: 'BUS-40-A', routeId: trunkRouteId, progress: 0.10, direction: 1, capacity: 40, passengers: profile.period.includes('Peak') ? 38 : 11 },
-        { id: 'BUS-40-B', routeId: trunkRouteId, progress: 0.52, direction: -1, capacity: 40, passengers: profile.period.includes('Peak') ? 34 : 9 },
-        { id: 'BUS-40-C', routeId: trunkRouteId, progress: 0.85, direction: 1, capacity: 40, passengers: profile.period.includes('Peak') ? 29 : 8 }
+        { id: 'BUS-40-A', routeId: 'kingsTrunk', progress: 0.10, direction: 1, speedKmh: 42, capacity: 40, passengers: profile.period.includes('Peak') ? 38 : 11 },
+        { id: 'BUS-40-B', routeId: 'kingsTrunk', progress: 0.50, direction: -1, speedKmh: 40, capacity: 40, passengers: profile.period.includes('Peak') ? 34 : 9 },
+        { id: 'BUS-40-C', routeId: 'kingsTrunk', progress: 0.78, direction: 1, speedKmh: 41, capacity: 40, passengers: profile.period.includes('Peak') ? 29 : 8 }
       ];
+
+      enforceAllRoadBounds();
 
       if (!state.platoons.find(p => p.id === state.selectedPlatoonId)) {
         state.selectedPlatoonId = state.platoons[0].id;
       }
     }
 
-    // Interpolate Lat/Lng along multi-point polyline
-    function getPointAlongPath(path, t) {
-      const clampedT = Math.max(0, Math.min(1, t));
-      const totalSegments = path.length - 1;
-      const exactIdx = clampedT * totalSegments;
-      const idx = Math.min(Math.floor(exactIdx), totalSegments - 1);
-      const segT = exactIdx - idx;
-
-      const p1 = path[idx];
-      const p2 = path[idx + 1];
-      return [
-        p1[0] + (p2[0] - p1[0]) * segT,
-        p1[1] + (p2[1] - p1[1]) * segT
-      ];
+    function enforceAllRoadBounds() {
+      state.platoons.forEach(boundVehicleToRoad);
+      state.fixedBuses.forEach(boundVehicleToRoad);
     }
 
     // =========================================================================
-    // 5. RENDER MAP VEHICLES, TELEMETRY, SCHEMATIC & KPI METRICS
+    // 6. RENDER MAP VEHICLES & UI
     // =========================================================================
     function renderVehiclesOnMap() {
       vehicleLayerGroup.clearLayers();
+      enforceAllRoadBounds();
 
-      // Render Conventional Fixed Buses (if toggled ON)
       if (state.showFixedBuses) {
         state.fixedBuses.forEach(bus => {
-          const route = ROUTES[bus.routeId];
-          if (!route) return;
-          const pos = getPointAlongPath(route.path, bus.progress);
+          const route = boundVehicleToRoad(bus);
+          const pos = getPointAlongRoadArcLength(route, bus.progress);
           const utilPct = Math.round((bus.passengers / bus.capacity) * 100);
 
           const busHtml = `
-            <div style="background:#1e293b; border:2px solid #f59e0b; color:#fde68a; border-radius:6px; padding:2px 5px; font-family:monospace; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.6);">
+            <div style="background:#1e293b; border:2px solid #f59e0b; color:#fde68a; border-radius:6px; padding:2px 5px; font-family:monospace; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.6); transform:translate(-50%, -50%);">
               BUS ${bus.passengers}/40 (${utilPct}%)
             </div>
           `;
           L.marker(pos, {
-            icon: L.divIcon({ html: busHtml, className: '', iconSize: [96, 22], iconAnchor: [48, 11] })
+            icon: L.divIcon({ html: busHtml, className: '', iconSize: [0, 0] })
           }).addTo(vehicleLayerGroup);
         });
       }
 
-      // Render Modular FLOW-POD Platoons (1 to 4 coupled units)
       state.platoons.forEach(platoon => {
-        const route = ROUTES[platoon.routeId];
-        if (!route) return;
-        const pos = getPointAlongPath(route.path, platoon.progress);
+        const route = boundVehicleToRoad(platoon);
+        const pos = getPointAlongRoadArcLength(route, platoon.progress);
         const podCount = platoon.pods.length;
         const totalPax = platoon.pods.reduce((s, p) => s + p.passengers, 0);
         const totalCap = podCount * ENG.POD_CAPACITY;
@@ -1472,8 +1449,7 @@
         const borderColor = isStoppedFault ? '#f43f5e' : isSelected ? '#ffffff' : podCount > 1 ? '#38bdf8' : '#34d399';
         const bgColor = isStoppedFault ? '#881337' : '#0f172a';
 
-        // Visual linked pod capsules representing 1–4 coupled pods
-        const podBlocks = platoon.pods.map(p => `
+        const podBlocks = platoon.pods.map(() => `
           <span style="display:inline-block; width:9px; height:12px; border-radius:2px; background:${isStoppedFault ? '#fb7185' : podCount > 1 ? '#38bdf8' : '#34d399'}; border:1px solid #070b14;"></span>
         `).join('<span style="display:inline-block; width:2px; height:4px; background:#94a3b8;"></span>');
 
@@ -1501,8 +1477,6 @@
 
     function updateKPIsAndUI() {
       const profile = getDemandProfile(state.simMinutes);
-
-      // Clock & Period Display
       const hh = String(Math.floor(state.simMinutes / 60)).padStart(2, '0');
       const mm = String(Math.floor(state.simMinutes % 60)).padStart(2, '0');
       document.getElementById('simClockDisplay').textContent = `${hh}:${mm}`;
@@ -1512,32 +1486,25 @@
       periodEl.className = `text-[10px] font-semibold uppercase tracking-wider ${profile.colorClass}`;
       document.getElementById('demandSurgeBadge').textContent = `${profile.waveDemand} pax/wave`;
 
-      // Log period transitions automatically
       if (state.lastPeriodTag !== profile.period) {
         state.lastPeriodTag = profile.period;
         initializeVehicles();
-        addLog(`Demand shift -> ${profile.period}: AI reconfigured trunk platoons to ${profile.trunkPods}-pod sets & satellite feeders.`, 'AI');
+        addLog(`Demand shift -> ${profile.period}: AI reconfigured trunk platoons to ${profile.trunkPods}-pod sets.`, 'AI');
       }
 
-      // Compute Live Fleet & Baseline Metrics
       const activePodsCount = state.platoons.reduce((s, p) => s + p.pods.length, 0);
       const deployedPodSeats = activePodsCount * ENG.POD_CAPACITY;
       const totalCarriedPax = state.platoons.reduce((s, p) => s + p.pods.reduce((ps, pod) => ps + pod.passengers, 0), 0);
-
-      // Modular Seat Utilization (%)
       const podUtilization = deployedPodSeats > 0 ? Math.min(98.5, (totalCarriedPax / deployedPodSeats) * 100) : 0;
 
-      // Equivalent Fixed-Capacity Buses needed to cover the same corridors (minimum 4 buses @ 40 seats = 160 seats)
       const equivalentBusCount = Math.max(3, Math.ceil(totalCarriedPax / 26));
       const fixedBusSeats = equivalentBusCount * ENG.BUS_CAPACITY;
       const fixedUtilization = Math.min(95, (totalCarriedPax / fixedBusSeats) * 100);
 
-      // Energy Intensity (kWh / passenger-km): report cites 0.35 kWh/km per pod => 0.04375 kWh/pax-km at 8 pax
       const avgPaxPerPod = activePodsCount > 0 ? totalCarriedPax / activePodsCount : 8;
       const energyIntensity = (ENG.ENERGY_PER_KM / Math.max(1, avgPaxPerPod)).toFixed(4);
       const fixedBusEnergyIntensity = ((equivalentBusCount * ENG.BUS_ENERGY_PER_KM) / Math.max(1, totalCarriedPax)).toFixed(3);
 
-      // Objective Function Z = w1*C + w2*W + w3*E + w4*U + w5*R (normalized)
       const { w1, w2, w3, w4, w5 } = state.weights;
       const normCost = activePodsCount / 16;
       const waitMinutes = Math.max(2.4, (state.maxHeadwayMin * 0.42) - (w2 * 1.8) + (state.weatherMode === 'FLOOD' ? 2.1 : 0));
@@ -1545,28 +1512,22 @@
       const normEnergy = parseFloat(energyIntensity) / 0.10;
       const unmetPax = Math.max(0, Math.round((profile.totalCorridorDemand - deployedPodSeats * 1.35) * (1 - w4 * 0.5)));
       const normUnmet = unmetPax / 25;
-      const normRepo = (0.18 * (1 - w5 * 0.4));
-
+      const normRepo = 0.18 * (1 - w5 * 0.4);
       const zScore = (w1 * normCost + w2 * normWait + w3 * normEnergy + w4 * normUnmet + w5 * normRepo).toFixed(3);
 
-      // Wasted seat-km reduction
       const podUnusedSeats = Math.max(0, deployedPodSeats - totalCarriedPax);
       const busUnusedSeats = Math.max(1, fixedBusSeats - totalCarriedPax);
       const wasteReductionPct = Math.min(94, Math.max(35, Math.round((1 - podUnusedSeats / busUnusedSeats) * 100)));
 
-      // Update DOM KPIs
       document.getElementById('liveZScoreBadge').textContent = `Z = ${zScore}`;
       document.getElementById('kpiPodUtil').textContent = `${podUtilization.toFixed(1)}%`;
       document.getElementById('kpiFixedUtil').textContent = `${fixedUtilization.toFixed(1)}%`;
       document.getElementById('kpiPodUtilBar').style.width = `${podUtilization.toFixed(1)}%`;
-
       document.getElementById('kpiEnergyIntensity').textContent = energyIntensity;
       document.getElementById('kpiFixedEnergy').textContent = fixedBusEnergyIntensity;
-
       document.getElementById('kpiWaitTime').innerHTML = `${waitMinutes.toFixed(1)} <span class="text-xs font-normal text-slate-400">min</span>`;
       document.getElementById('kpiUnmetPax').textContent = unmetPax;
       document.getElementById('kpiFixedWait').textContent = `${(waitMinutes * 2.15).toFixed(1)} min`;
-
       document.getElementById('kpiSeatSaved').textContent = `-${wasteReductionPct}%`;
       document.getElementById('kpiActivePods').textContent = `${activePodsCount}/${state.fleetSize}`;
 
@@ -1580,7 +1541,6 @@
       renderHubCards();
     }
 
-    // Render AutoCAD Figure 2 Hatched-Seat Schematic & Platoon Telemetry
     function updateTelemetryInspector() {
       const selectorBar = document.getElementById('platoonSelectorBar');
       selectorBar.innerHTML = state.platoons.map(p => {
@@ -1603,20 +1563,16 @@
 
       const visualizer = document.getElementById('podSchematicVisualizer');
       visualizer.innerHTML = platoon.pods.map((pod, pIdx) => {
-        // Generate 10 seats (2 rows x 5 columns) with hatched pattern for occupied seats
         let seatsHtml = '';
         for (let s = 0; s < 10; s++) {
           let cls = 'seat-empty';
-          if (s === 0 && pod.wheelchairOccupied) {
-            cls = 'seat-wheelchair';
-          } else if (s < pod.passengers) {
-            cls = 'seat-occupied';
-          }
+          if (s === 0 && pod.wheelchairOccupied) cls = 'seat-wheelchair';
+          else if (s < pod.passengers) cls = 'seat-occupied';
           seatsHtml += `<div class="w-3.5 h-3.5 rounded-[3px] ${cls}" title="Seat ${s + 1}"></div>`;
         }
 
         const couplerHtml = pIdx < platoon.pods.length - 1
-          ? `<div class="flex flex-col items-center justify-center px-0.5" title="Mechanical Latch + Authenticated Data Link">
+          ? `<div class="flex flex-col items-center justify-center px-0.5">
                <div class="w-3 h-1.5 bg-emerald-400 rounded-sm"></div>
                <span class="text-[8px] font-mono text-emerald-400 mt-0.5">LOCK</span>
              </div>`
@@ -1628,16 +1584,14 @@
               <span class="font-bold text-slate-200">${pod.podCode}</span>
               <span class="${pod.soc < 45 ? 'text-amber-400' : 'text-emerald-400'}">${Math.round(pod.soc)}%</span>
             </div>
-            <div class="grid grid-cols-5 gap-1">
-              ${seatsHtml}
-            </div>
+            <div class="grid grid-cols-5 gap-1">${seatsHtml}</div>
             <div class="text-[9px] font-mono text-slate-400 mt-1">${pod.passengers}/10 pax</div>
           </div>
           ${couplerHtml}
         `;
       }).join('');
 
-      const routeObj = ROUTES[platoon.routeId];
+      const routeObj = ROUTE_SPECS[platoon.routeId];
       const isFaultStopped = state.faultActive && platoon.id === 'FP-TRUNK-01';
       const currentSpeed = isFaultStopped ? 0 : platoon.speedKmh;
       const stopDist = ((currentSpeed / 3.6) * 1.0 + Math.pow(currentSpeed / 3.6, 2) / (2 * ENG.DECEL_MS2)).toFixed(1);
@@ -1646,10 +1600,10 @@
       document.getElementById('inspSpeed').textContent = `${currentSpeed} km/h (${stopDist}m)`;
       document.getElementById('inspCoupler').textContent = isFaultStopped
         ? 'SAFE-STOP LOCKED'
-        : platoon.pods.length > 1 ? 'LATCH + DATA OK' : 'SOLO MODE';
+        : platoon.pods.length > 1 ? 'BOUND + LATCHED' : 'BOUND SOLO';
       document.getElementById('inspCoupler').className = isFaultStopped
         ? 'text-rose-400 font-bold'
-        : platoon.pods.length > 1 ? 'text-emerald-400 font-semibold' : 'text-sky-400 font-semibold';
+        : 'text-emerald-400 font-semibold';
     }
 
     window.selectPlatoon = function(id) {
@@ -1690,7 +1644,7 @@
     }
 
     // =========================================================================
-    // 6. MAIN ANIMATION & ROLLING-HORIZON STEP LOOP
+    // 7. ARC-LENGTH SIMULATION LOOP
     // =========================================================================
     let lastTimestamp = 0;
     function simulationLoop(timestamp) {
@@ -1699,26 +1653,26 @@
       lastTimestamp = timestamp;
 
       if (state.speedMultiplier > 0) {
-        // Advance simulation clock (1x = 1 sim minute per 2.5 real seconds for smooth observation)
         state.simMinutes += dtSec * 0.4 * state.speedMultiplier;
-        if (state.simMinutes >= 1380) state.simMinutes = 300; // Wrap 23:00 -> 05:00
+        if (state.simMinutes >= 1380) state.simMinutes = 300;
         document.getElementById('timeSlider').value = Math.floor(state.simMinutes);
 
-        // Move active FLOW-POD platoons
+        // Visual sim-speed boost so road travel is clearly observable while bound to true arc length
+        const simTimeScale = 12 * state.speedMultiplier;
+
         state.platoons.forEach(platoon => {
-          // If fault test active on FP-TRUNK-01, hold stationary with mechanical locks engaged
           if (state.faultActive && platoon.id === 'FP-TRUNK-01') return;
+          const route = boundVehicleToRoad(platoon);
+          const upperBound = getEffectiveUpperBound(route);
 
-          const routeFactor = platoon.routeId.includes('kings') ? 0.011 : 0.018;
-          platoon.progress += platoon.direction * dtSec * routeFactor * Math.sqrt(state.speedMultiplier);
+          const speedMps = (platoon.speedKmh * 1000) / 3600;
+          const distDeltaM = speedMps * dtSec * simTimeScale;
+          const sDelta = distDeltaM / route.totalLengthM;
 
-          // Drain battery proportionally (0.35 kWh/km) and recharge at terminal turnaround
-          platoon.pods.forEach(pod => {
-            pod.soc = Math.max(32, pod.soc - dtSec * 0.08 * state.speedMultiplier);
-          });
+          platoon.progress += platoon.direction * sDelta;
 
-          if (platoon.progress >= 1) {
-            platoon.progress = 1;
+          if (platoon.progress >= upperBound) {
+            platoon.progress = upperBound;
             platoon.direction = -1;
             platoon.pods.forEach(pod => { if (pod.soc < 50) pod.soc = 88; });
           } else if (platoon.progress <= 0) {
@@ -1726,12 +1680,20 @@
             platoon.direction = 1;
             platoon.pods.forEach(pod => { if (pod.soc < 50) pod.soc = 90; });
           }
+
+          platoon.pods.forEach(pod => {
+            pod.soc = Math.max(32, pod.soc - dtSec * 0.08 * state.speedMultiplier);
+          });
         });
 
-        // Move baseline fixed-capacity buses
         state.fixedBuses.forEach(bus => {
-          bus.progress += bus.direction * dtSec * 0.0095 * Math.sqrt(state.speedMultiplier);
-          if (bus.progress >= 1) { bus.progress = 1; bus.direction = -1; }
+          const route = boundVehicleToRoad(bus);
+          const upperBound = getEffectiveUpperBound(route);
+          const speedMps = (bus.speedKmh * 1000) / 3600;
+          const sDelta = (speedMps * dtSec * simTimeScale) / route.totalLengthM;
+
+          bus.progress += bus.direction * sDelta;
+          if (bus.progress >= upperBound) { bus.progress = upperBound; bus.direction = -1; }
           if (bus.progress <= 0) { bus.progress = 0; bus.direction = 1; }
         });
 
@@ -1743,9 +1705,8 @@
     }
 
     // =========================================================================
-    // 7. EVENT LISTENERS & UI CONTROLS
+    // 8. EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
-    // Speed Buttons
     document.querySelectorAll('.speed-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.speedMultiplier = Number(btn.dataset.speed);
@@ -1756,7 +1717,6 @@
       });
     });
 
-    // Time Slider & Quick Presets
     document.getElementById('timeSlider').addEventListener('input', (e) => {
       state.simMinutes = Number(e.target.value);
       updateKPIsAndUI();
@@ -1766,13 +1726,12 @@
       btn.addEventListener('click', () => {
         state.simMinutes = Number(btn.dataset.time);
         document.getElementById('timeSlider').value = state.simMinutes;
-        state.lastPeriodTag = ''; // Force immediate platoon reconfiguration
+        state.lastPeriodTag = '';
         updateKPIsAndUI();
         renderVehiclesOnMap();
       });
     });
 
-    // Fleet Size & Max Set Length
     document.getElementById('fleetSizeSlider').addEventListener('input', (e) => {
       state.fleetSize = Number(e.target.value);
       document.getElementById('fleetSizeVal').textContent = state.fleetSize;
@@ -1784,12 +1743,7 @@
 
     document.getElementById('maxSetSlider').addEventListener('input', (e) => {
       state.maxCoupledSet = Number(e.target.value);
-      const labels = {
-        1: '1 Pod (Solo Only)',
-        2: '2 Pods (Validated Trial)',
-        3: '3 Pods (Evening Set)',
-        4: '4 Pods (Conceptual Max)'
-      };
+      const labels = { 1: '1 Pod (Solo Only)', 2: '2 Pods (Validated Trial)', 3: '3 Pods (Evening Set)', 4: '4 Pods (Conceptual Max)' };
       document.getElementById('maxSetLabel').textContent = labels[state.maxCoupledSet];
       initializeVehicles();
       addLog(`Max coupled set length updated to ${state.maxCoupledSet} pod(s).`, 'AI');
@@ -1809,7 +1763,6 @@
       updateTelemetryInspector();
     });
 
-    // Objective Function Weights
     ['w1', 'w2', 'w3', 'w4', 'w5'].forEach(key => {
       document.getElementById(`${key}Slider`).addEventListener('input', (e) => {
         state.weights[key] = parseFloat(e.target.value);
@@ -1827,17 +1780,16 @@
       updateKPIsAndUI();
     });
 
-    // Weather / Rewa River Flood Resilience Toggle
     document.getElementById('weatherNormalBtn').addEventListener('click', () => {
       state.weatherMode = 'NORMAL';
       document.getElementById('weatherNormalBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 flex items-center justify-center gap-1.5 transition';
       document.getElementById('weatherFloodBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-rose-950/50 flex items-center justify-center gap-1.5 transition';
       document.getElementById('headerWeatherBadge').textContent = 'SUVA–NAUSORI CORRIDOR • NORMAL';
       document.getElementById('headerWeatherBadge').className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-      document.getElementById('floodProtocolNote').textContent = 'Standard Kings Rd & Rewa Bridge corridor active. All 7 hubs & feeder nodes operational.';
+      document.getElementById('floodProtocolNote').textContent = 'Standard Kings Rd & Rewa Bridge road network active. All pods bound to approved road geometry.';
+      enforceAllRoadBounds();
       renderCorridorGeometry();
-      initializeVehicles();
-      addLog('Normal weather restored: Full Kings Rd corridor & Nausori Main Hub reopened.', 'INFO');
+      addLog('Normal weather restored: Full road bounds reinstated up to Nausori Main Hub.', 'INFO');
       updateKPIsAndUI();
       renderVehiclesOnMap();
     });
@@ -1848,20 +1800,19 @@
       document.getElementById('weatherNormalBtn').className = 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 flex items-center justify-center gap-1.5 transition';
       document.getElementById('headerWeatherBadge').textContent = 'REWA FLOOD ALERT • SAFE REROUTE';
       document.getElementById('headerWeatherBadge').className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
-      document.getElementById('floodProtocolNote').textContent = 'SAFETY PROTOCOL: Rewa Bridge & Nausori flats closed. Pods truncated at elevated Nakasi Hub.';
+      document.getElementById('floodProtocolNote').textContent = 'ROAD BOUND ENFORCED: Pods clamped before Rewa Bridge; safe turnaround at Nakasi Hub.';
+      enforceAllRoadBounds();
       renderCorridorGeometry();
-      initializeVehicles();
-      addLog('REWA FLOOD ALERT: Pods prohibited from floodwaters. Truncated trunk to elevated Nakasi Hub.', 'ALERT');
+      addLog('REWA FLOOD ALERT: Pods clamped inside flood-safe road boundary up to Nakasi Hub.', 'ALERT');
       updateKPIsAndUI();
       renderVehiclesOnMap();
     });
 
-    // Safe-Stop & Coupling Fault Injection
     document.getElementById('triggerFaultTestBtn').addEventListener('click', () => {
       state.faultActive = true;
       state.selectedPlatoonId = 'FP-TRUNK-01';
       document.getElementById('faultBanner').classList.remove('hidden');
-      addLog('FAULT TEST: Data-link loss simulated on FP-TRUNK-01 -> Coordinated 3.0 m/s² safe stop (46.0m); coupler latch retained.', 'ALERT');
+      addLog('FAULT TEST: Data-link loss on FP-TRUNK-01 -> Coordinated 3.0 m/s² safe stop (46.0m); bound & locked.', 'ALERT');
       updateTelemetryInspector();
       renderVehiclesOnMap();
     });
@@ -1874,7 +1825,6 @@
       renderVehiclesOnMap();
     });
 
-    // Toggle Fixed Bus Baseline Overlay
     document.getElementById('toggleCompareOverlayBtn').addEventListener('click', () => {
       state.showFixedBuses = !state.showFixedBuses;
       const badge = document.getElementById('compareToggleState');
@@ -1883,7 +1833,6 @@
       renderVehiclesOnMap();
     });
 
-    // Map Quick Focus Buttons
     document.querySelectorAll('.map-focus-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.focus;
@@ -1894,7 +1843,6 @@
       });
     });
 
-    // Engineering Specs Modal
     document.getElementById('openSpecsModalBtn').addEventListener('click', () => {
       document.getElementById('specsModal').classList.remove('hidden');
     });
@@ -1902,16 +1850,13 @@
       document.getElementById('specsModal').classList.add('hidden');
     });
 
-    // =========================================================================
-    // 8. BOOTSTRAP APPLICATION ON WINDOW LOAD
-    // =========================================================================
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
       renderCorridorGeometry();
       initializeVehicles();
-      addLog('FLOW-POD AI Digital Twin initialized on Suva–Nausori Corridor (Kings Rd + 3 Satellite Feeders).', 'INFO');
-      addLog('Morning Peak (07:30): Coupled 4-pod trunk platoon dispatched; decoupled pods serving USP & Tamavua.', 'AI');
+      addLog('Road-bounded FLOW-POD AI Digital Twin initialized on Suva–Nausori corridor.', 'INFO');
       updateKPIsAndUI();
       renderVehiclesOnMap();
+      await snapRoutesToRealRoads();
       requestAnimationFrame(simulationLoop);
     });
   </script>
