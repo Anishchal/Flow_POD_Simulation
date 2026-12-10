@@ -406,10 +406,41 @@
       </div>
     </section>
 
-    <!-- CENTER PANEL: LIVE SUVA–NAUSORI GEOLOCATION MAP & DISPATCH LOG -->
+    <!-- CENTER PANEL: ROUTE SELECTOR, LIVE MAP & DISPATCH LOG -->
     <section class="lg:col-span-8 xl:col-span-5 flex flex-col gap-3">
-      <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[460px] lg:min-h-[600px]">
-        <div id="corridorMap" class="w-full h-full min-h-[460px] lg:min-h-[600px] z-10"></div>
+
+      <!-- Active Route Selection Bar (One Route at a Time or All Routes Together) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2.5 shadow-lg">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="route" class="w-3.5 h-3.5 text-sky-400"></i>
+            Active Route Selection
+          </span>
+          <span id="activeRouteSummaryBadge" class="font-mono text-[10px] font-semibold text-emerald-400">
+            ALL ROUTES (4 ACTIVE)
+          </span>
+        </div>
+        <div id="routeFilterBar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button data-route="ALL" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-sky-500 text-slate-950 transition">
+            All Routes
+          </button>
+          <button data-route="kingsTrunk" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            Kings Trunk
+          </button>
+          <button data-route="feederLaucala" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            USP Feeder
+          </button>
+          <button data-route="feederTamavua" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            Tamavua Feeder
+          </button>
+          <button data-route="feederMakoi" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            Makoi–Nakasi
+          </button>
+        </div>
+      </div>
+
+      <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[460px] lg:min-h-[560px]">
+        <div id="corridorMap" class="w-full h-full min-h-[460px] lg:min-h-[560px] z-10"></div>
 
         <!-- Floating Top-Right Basemap Style Switcher -->
         <div class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-xl p-1 text-[11px] shadow-lg">
@@ -794,27 +825,27 @@
       }
     };
 
-    // Road control points along real roads; snapped via OSRM with dense road-following fallback
     const ROUTE_SPECS = {
       kingsTrunk: {
         id: 'kingsTrunk',
         name: 'Kings Road Trunk',
+        shortLabel: 'Kings Trunk',
         type: 'TRUNK',
         color: '#38bdf8',
         controlPoints: [
-          [-18.1378, 178.4266], // Suva Bus Stand
-          [-18.1332, 178.4294], // Harris St / Rodwell Rd
-          [-18.1258, 178.4368], // Walu Bay / Foster Rd junction
-          [-18.1208, 178.4426], // Nabua / Kings Rd
-          [-18.1168, 178.4565], // Kinoya / Kings Rd
-          [-18.1062, 178.4728], // Tacirua / Kings Rd
-          [-18.0933, 178.4856], // Valelevu Rd / Kings Rd
-          [-18.0825, 178.4932], // Nadera / Kings Rd
-          [-18.0748, 178.4986], // Makoi / Kings Rd
-          [-18.0610, 178.5160], // Nakasi / Kings Rd
-          [-18.0435, 178.5258], // Laqere / Kings Rd
-          [-18.0308, 178.5296], // Rewa Bridge approach
-          [-18.0253, 178.5317]  // Nausori Town
+          [-18.1378, 178.4266],
+          [-18.1332, 178.4294],
+          [-18.1258, 178.4368],
+          [-18.1208, 178.4426],
+          [-18.1168, 178.4565],
+          [-18.1062, 178.4728],
+          [-18.0933, 178.4856],
+          [-18.0825, 178.4932],
+          [-18.0748, 178.4986],
+          [-18.0610, 178.5160],
+          [-18.0435, 178.5258],
+          [-18.0308, 178.5296],
+          [-18.0253, 178.5317]
         ],
         path: [],
         cumDistM: [],
@@ -824,14 +855,15 @@
       feederLaucala: {
         id: 'feederLaucala',
         name: 'USP / Laucala Bay Feeder',
+        shortLabel: 'USP Feeder',
         type: 'FEEDER',
         color: '#34d399',
         controlPoints: [
-          [-18.1378, 178.4266], // Suva
-          [-18.1415, 178.4335], // Queen Elizabeth Dr
-          [-18.1489, 178.4455], // Laucala Bay Rd / USP
-          [-18.1342, 178.4535], // Fletcher Rd
-          [-18.1168, 178.4565]  // Kings Rd merge
+          [-18.1378, 178.4266],
+          [-18.1415, 178.4335],
+          [-18.1489, 178.4455],
+          [-18.1342, 178.4535],
+          [-18.1168, 178.4565]
         ],
         path: [],
         cumDistM: [],
@@ -841,14 +873,15 @@
       feederTamavua: {
         id: 'feederTamavua',
         name: 'Princes Rd / Tamavua Feeder',
+        shortLabel: 'Tamavua Feeder',
         type: 'FEEDER',
         color: '#a78bfa',
         controlPoints: [
-          [-18.1378, 178.4266], // Suva
-          [-18.1245, 178.4355], // Princes Rd lower
-          [-18.1055, 178.4435], // Princes Rd / Tamavua
-          [-18.0968, 178.4640], // Ratu Dovi / Caubati connector
-          [-18.0933, 178.4856]  // Valelevu Hub
+          [-18.1378, 178.4266],
+          [-18.1245, 178.4355],
+          [-18.1055, 178.4435],
+          [-18.0968, 178.4640],
+          [-18.0933, 178.4856]
         ],
         path: [],
         cumDistM: [],
@@ -858,14 +891,15 @@
       feederMakoi: {
         id: 'feederMakoi',
         name: 'Valelevu–Makoi–Nakasi Feeder',
+        shortLabel: 'Makoi–Nakasi',
         type: 'FEEDER',
         color: '#34d399',
         controlPoints: [
-          [-18.0933, 178.4856], // Valelevu
-          [-18.0842, 178.4990], // Nadera / Kasavu
-          [-18.0748, 178.4986], // Makoi
-          [-18.0665, 178.5082], // Airport Rd / Nakasi
-          [-18.0610, 178.5160]  // Nakasi Hub
+          [-18.0933, 178.4856],
+          [-18.0842, 178.4990],
+          [-18.0748, 178.4986],
+          [-18.0665, 178.5082],
+          [-18.0610, 178.5160]
         ],
         path: [],
         cumDistM: [],
@@ -874,7 +908,6 @@
       }
     };
 
-    // Haversine distance in meters between two [lat, lng] points
     function haversineMeters(a, b) {
       const R = 6371000;
       const toRad = d => (d * Math.PI) / 180;
@@ -888,7 +921,6 @@
       return 2 * R * Math.asin(Math.sqrt(h));
     }
 
-    // Densify fallback polyline so pods never jump across wide gaps even offline
     function densifyPolyline(pts, stepMeters = 60) {
       if (!pts || pts.length < 2) return pts || [];
       const dense = [pts[0]];
@@ -905,7 +937,6 @@
       return dense;
     }
 
-    // Build cumulative arc-length table along a road polyline
     function indexRouteArcLength(route) {
       const path = route.path;
       const cum = [0];
@@ -917,7 +948,6 @@
       route.cumDistM = cum;
       route.totalLengthM = Math.max(1, total);
 
-      // Compute flood-safe upper bound s along kingsTrunk up to Nakasi [-18.0610, 178.5160]
       if (route.id === 'kingsTrunk') {
         const nakasi = HUBS.nakasi.coords;
         let bestIdx = path.length - 1;
@@ -935,13 +965,11 @@
       }
     }
 
-    // Seed dense fallback paths immediately
     Object.values(ROUTE_SPECS).forEach(r => {
       r.path = densifyPolyline(r.controlPoints, 50);
       indexRouteArcLength(r);
     });
 
-    // Snap routes to actual drivable roads via OSRM
     async function snapRoutesToRealRoads() {
       const badge = document.getElementById('roadSnapBadge');
       let snappedCount = 0;
@@ -989,7 +1017,7 @@
     }
 
     // =========================================================================
-    // 2. ROAD-BOUNDARY ENFORCEMENT & ARC-LENGTH POSITIONING
+    // 2. ROAD-BOUNDARY ENFORCEMENT, ROUTE FILTERING & ARC-LENGTH POSITIONING
     // =========================================================================
     function getEffectiveUpperBound(route) {
       if (!route) return 1.0;
@@ -997,6 +1025,19 @@
         return route.maxSafeS;
       }
       return 1.0;
+    }
+
+    function isRouteSelected(routeId) {
+      return state.activeRouteFilter === 'ALL' || state.activeRouteFilter === routeId;
+    }
+
+    function getVisiblePlatoons() {
+      return state.platoons.filter(p => isRouteSelected(p.routeId));
+    }
+
+    function getVisibleFixedBuses() {
+      if (!state.showFixedBuses) return [];
+      return state.fixedBuses.filter(b => isRouteSelected(b.routeId));
     }
 
     function boundVehicleToRoad(vehicle) {
@@ -1072,6 +1113,7 @@
       maxHeadwayMin: 12,
       wheelchairPriority: true,
       weatherMode: 'NORMAL',
+      activeRouteFilter: 'ALL',
       showFixedBuses: true,
       faultActive: false,
       selectedPlatoonId: 'FP-TRUNK-01',
@@ -1197,43 +1239,62 @@
 
       const trunk = ROUTE_SPECS.kingsTrunk;
       const safeLimitIdx = Math.max(1, Math.floor(trunk.path.length * trunk.maxSafeS));
+      const trunkSelected = isRouteSelected('kingsTrunk');
 
       if (state.weatherMode === 'FLOOD') {
-        // Active road-bounded safe segment (Suva -> Nakasi)
         const safePath = trunk.path.slice(0, safeLimitIdx + 1);
-        L.polyline(safePath, { color: '#38bdf8', weight: 6, opacity: 0.25 }).addTo(routeLayerGroup);
-        L.polyline(safePath, { color: '#38bdf8', weight: 3.5, opacity: 0.95 }).addTo(routeLayerGroup);
+        L.polyline(safePath, {
+          color: '#38bdf8',
+          weight: trunkSelected ? 6 : 3,
+          opacity: trunkSelected ? 0.25 : 0.08
+        }).addTo(routeLayerGroup);
+        L.polyline(safePath, {
+          color: '#38bdf8',
+          weight: trunkSelected ? 4 : 2,
+          opacity: trunkSelected ? 0.95 : 0.25
+        }).addTo(routeLayerGroup);
 
-        // Restricted flood-closed road segment (Nakasi -> Nausori)
         const closedPath = trunk.path.slice(safeLimitIdx);
         if (closedPath.length >= 2) {
-          L.polyline(closedPath, { color: '#f43f5e', weight: 4, dashArray: '6, 8', opacity: 0.85 }).addTo(routeLayerGroup);
+          L.polyline(closedPath, {
+            color: '#f43f5e',
+            weight: trunkSelected ? 4 : 2,
+            dashArray: '6, 8',
+            opacity: trunkSelected ? 0.85 : 0.25
+          }).addTo(routeLayerGroup);
         }
 
         L.circle([-18.0310, 178.5295], {
           radius: 1350,
           color: '#f43f5e',
           fillColor: '#f43f5e',
-          fillOpacity: 0.16,
+          fillOpacity: trunkSelected ? 0.16 : 0.05,
           weight: 1.5,
           dashArray: '4, 4'
         }).addTo(routeLayerGroup).bindTooltip('REWA RIVER FLOOD ZONE: Pod Road Entry Blocked', { direction: 'top' });
       } else {
-        L.polyline(trunk.path, { color: '#38bdf8', weight: 6, opacity: 0.25 }).addTo(routeLayerGroup);
-        L.polyline(trunk.path, { color: '#38bdf8', weight: 3.5, opacity: 0.92 }).addTo(routeLayerGroup);
+        L.polyline(trunk.path, {
+          color: '#38bdf8',
+          weight: trunkSelected ? 6 : 3,
+          opacity: trunkSelected ? 0.25 : 0.08
+        }).addTo(routeLayerGroup);
+        L.polyline(trunk.path, {
+          color: '#38bdf8',
+          weight: trunkSelected ? 4 : 2,
+          opacity: trunkSelected ? 0.92 : 0.25
+        }).addTo(routeLayerGroup);
       }
 
-      // Feeder road polylines
       [ROUTE_SPECS.feederLaucala, ROUTE_SPECS.feederTamavua, ROUTE_SPECS.feederMakoi].forEach(route => {
+        const selected = isRouteSelected(route.id);
         L.polyline(route.path, {
           color: route.color,
-          weight: 2.8,
+          weight: selected ? 3.5 : 2,
           dashArray: '6, 6',
-          opacity: 0.85
+          opacity: selected ? 0.9 : 0.2
         }).addTo(routeLayerGroup);
       });
 
-      // Hubs
       Object.values(HUBS).forEach(hub => {
         const isSuspended = state.weatherMode === 'FLOOD' && !hub.floodSafe;
         const color = isSuspended
@@ -1397,14 +1458,19 @@
 
       state.fixedBuses = [
         { id: 'BUS-40-A', routeId: 'kingsTrunk', progress: 0.10, direction: 1, speedKmh: 42, capacity: 40, passengers: profile.period.includes('Peak') ? 38 : 11 },
-        { id: 'BUS-40-B', routeId: 'kingsTrunk', progress: 0.50, direction: -1, speedKmh: 40, capacity: 40, passengers: profile.period.includes('Peak') ? 34 : 9 },
-        { id: 'BUS-40-C', routeId: 'kingsTrunk', progress: 0.78, direction: 1, speedKmh: 41, capacity: 40, passengers: profile.period.includes('Peak') ? 29 : 8 }
+        { id: 'BUS-40-B', routeId: 'feederLaucala', progress: 0.45, direction: -1, speedKmh: 35, capacity: 40, passengers: profile.period.includes('Peak') ? 22 : 8 },
+        { id: 'BUS-40-C', routeId: 'feederMakoi', progress: 0.55, direction: 1, speedKmh: 38, capacity: 40, passengers: profile.period.includes('Peak') ? 29 : 9 }
       ];
 
       enforceAllRoadBounds();
+      ensureSelectedPlatoonValid();
+    }
 
-      if (!state.platoons.find(p => p.id === state.selectedPlatoonId)) {
-        state.selectedPlatoonId = state.platoons[0].id;
+    function ensureSelectedPlatoonValid() {
+      const visible = getVisiblePlatoons();
+      const pool = visible.length > 0 ? visible : state.platoons;
+      if (!pool.find(p => p.id === state.selectedPlatoonId)) {
+        state.selectedPlatoonId = pool[0]?.id || 'FP-TRUNK-01';
       }
     }
 
@@ -1420,24 +1486,22 @@
       vehicleLayerGroup.clearLayers();
       enforceAllRoadBounds();
 
-      if (state.showFixedBuses) {
-        state.fixedBuses.forEach(bus => {
-          const route = boundVehicleToRoad(bus);
-          const pos = getPointAlongRoadArcLength(route, bus.progress);
-          const utilPct = Math.round((bus.passengers / bus.capacity) * 100);
+      getVisibleFixedBuses().forEach(bus => {
+        const route = boundVehicleToRoad(bus);
+        const pos = getPointAlongRoadArcLength(route, bus.progress);
+        const utilPct = Math.round((bus.passengers / bus.capacity) * 100);
 
-          const busHtml = `
-            <div style="background:#1e293b; border:2px solid #f59e0b; color:#fde68a; border-radius:6px; padding:2px 5px; font-family:monospace; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.6); transform:translate(-50%, -50%);">
-              BUS ${bus.passengers}/40 (${utilPct}%)
-            </div>
-          `;
-          L.marker(pos, {
-            icon: L.divIcon({ html: busHtml, className: '', iconSize: [0, 0] })
-          }).addTo(vehicleLayerGroup);
-        });
-      }
+        const busHtml = `
+          <div style="background:#1e293b; border:2px solid #f59e0b; color:#fde68a; border-radius:6px; padding:2px 5px; font-family:monospace; font-size:10px; font-weight:700; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.6); transform:translate(-50%, -50%);">
+            BUS ${bus.passengers}/40 (${utilPct}%)
+          </div>
+        `;
+        L.marker(pos, {
+          icon: L.divIcon({ html: busHtml, className: '', iconSize: [0, 0] })
+        }).addTo(vehicleLayerGroup);
+      });
 
-      state.platoons.forEach(platoon => {
+      getVisiblePlatoons().forEach(platoon => {
         const route = boundVehicleToRoad(platoon);
         const pos = getPointAlongRoadArcLength(route, platoon.progress);
         const podCount = platoon.pods.length;
@@ -1475,6 +1539,25 @@
       });
     }
 
+    function updateRouteFilterUI() {
+      const badge = document.getElementById('activeRouteSummaryBadge');
+      if (state.activeRouteFilter === 'ALL') {
+        badge.textContent = 'ALL ROUTES (4 ACTIVE)';
+        badge.className = 'font-mono text-[10px] font-semibold text-emerald-400';
+      } else {
+        const spec = ROUTE_SPECS[state.activeRouteFilter];
+        badge.textContent = `SINGLE ROUTE: ${(spec?.shortLabel || state.activeRouteFilter).toUpperCase()}`;
+        badge.className = 'font-mono text-[10px] font-semibold text-sky-400';
+      }
+
+      document.querySelectorAll('.route-filter-btn').forEach(btn => {
+        const isActive = btn.dataset.route === state.activeRouteFilter;
+        btn.className = isActive
+          ? 'route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-sky-500 text-slate-950 transition'
+          : 'route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+    }
+
     function updateKPIsAndUI() {
       const profile = getDemandProfile(state.simMinutes);
       const hh = String(Math.floor(state.simMinutes / 60)).padStart(2, '0');
@@ -1492,25 +1575,28 @@
         addLog(`Demand shift -> ${profile.period}: AI reconfigured trunk platoons to ${profile.trunkPods}-pod sets.`, 'AI');
       }
 
-      const activePodsCount = state.platoons.reduce((s, p) => s + p.pods.length, 0);
+      const activePlatoons = getVisiblePlatoons();
+      const activePodsCount = activePlatoons.reduce((s, p) => s + p.pods.length, 0);
       const deployedPodSeats = activePodsCount * ENG.POD_CAPACITY;
-      const totalCarriedPax = state.platoons.reduce((s, p) => s + p.pods.reduce((ps, pod) => ps + pod.passengers, 0), 0);
+      const totalCarriedPax = activePlatoons.reduce((s, p) => s + p.pods.reduce((ps, pod) => ps + pod.passengers, 0), 0);
       const podUtilization = deployedPodSeats > 0 ? Math.min(98.5, (totalCarriedPax / deployedPodSeats) * 100) : 0;
 
-      const equivalentBusCount = Math.max(3, Math.ceil(totalCarriedPax / 26));
+      const routeScopeFactor = state.activeRouteFilter === 'ALL' ? 1 : 0.4;
+      const scopedDemand = Math.max(totalCarriedPax, Math.round(profile.totalCorridorDemand * routeScopeFactor));
+      const equivalentBusCount = Math.max(1, Math.ceil(totalCarriedPax / 26));
       const fixedBusSeats = equivalentBusCount * ENG.BUS_CAPACITY;
-      const fixedUtilization = Math.min(95, (totalCarriedPax / fixedBusSeats) * 100);
+      const fixedUtilization = fixedBusSeats > 0 ? Math.min(95, (totalCarriedPax / fixedBusSeats) * 100) : 0;
 
       const avgPaxPerPod = activePodsCount > 0 ? totalCarriedPax / activePodsCount : 8;
       const energyIntensity = (ENG.ENERGY_PER_KM / Math.max(1, avgPaxPerPod)).toFixed(4);
       const fixedBusEnergyIntensity = ((equivalentBusCount * ENG.BUS_ENERGY_PER_KM) / Math.max(1, totalCarriedPax)).toFixed(3);
 
       const { w1, w2, w3, w4, w5 } = state.weights;
-      const normCost = activePodsCount / 16;
+      const normCost = activePodsCount / Math.max(1, state.fleetSize);
       const waitMinutes = Math.max(2.4, (state.maxHeadwayMin * 0.42) - (w2 * 1.8) + (state.weatherMode === 'FLOOD' ? 2.1 : 0));
       const normWait = waitMinutes / 15;
       const normEnergy = parseFloat(energyIntensity) / 0.10;
-      const unmetPax = Math.max(0, Math.round((profile.totalCorridorDemand - deployedPodSeats * 1.35) * (1 - w4 * 0.5)));
+      const unmetPax = Math.max(0, Math.round((scopedDemand - deployedPodSeats * 1.35) * (1 - w4 * 0.5)));
       const normUnmet = unmetPax / 25;
       const normRepo = 0.18 * (1 - w5 * 0.4);
       const zScore = (w1 * normCost + w2 * normWait + w3 * normEnergy + w4 * normUnmet + w5 * normRepo).toFixed(3);
@@ -1542,8 +1628,9 @@
     }
 
     function updateTelemetryInspector() {
+      const visiblePlatoons = getVisiblePlatoons();
       const selectorBar = document.getElementById('platoonSelectorBar');
-      selectorBar.innerHTML = state.platoons.map(p => {
+      selectorBar.innerHTML = visiblePlatoons.map(p => {
         const active = p.id === state.selectedPlatoonId;
         return `
           <button onclick="selectPlatoon('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap border transition ${
@@ -1556,8 +1643,12 @@
         `;
       }).join('');
 
-      const platoon = state.platoons.find(p => p.id === state.selectedPlatoonId) || state.platoons[0];
-      if (!platoon) return;
+      const platoon = visiblePlatoons.find(p => p.id === state.selectedPlatoonId) || visiblePlatoons[0];
+      if (!platoon) {
+        document.getElementById('inspectedPlatoonBadge').textContent = 'NO PLATOON ON ROUTE';
+        document.getElementById('podSchematicVisualizer').innerHTML = '<div class="text-xs text-slate-500 font-mono">No pods assigned to this route filter.</div>';
+        return;
+      }
 
       document.getElementById('inspectedPlatoonBadge').textContent = `${platoon.id} • ${platoon.pods.length} POD${platoon.pods.length > 1 ? 'S' : ''}`;
 
@@ -1657,7 +1748,6 @@
         if (state.simMinutes >= 1380) state.simMinutes = 300;
         document.getElementById('timeSlider').value = Math.floor(state.simMinutes);
 
-        // Visual sim-speed boost so road travel is clearly observable while bound to true arc length
         const simTimeScale = 12 * state.speedMultiplier;
 
         state.platoons.forEach(platoon => {
@@ -1707,6 +1797,23 @@
     // =========================================================================
     // 8. EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
+    document.querySelectorAll('.route-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeRouteFilter = btn.dataset.route;
+        ensureSelectedPlatoonValid();
+        updateRouteFilterUI();
+        renderCorridorGeometry();
+        renderVehiclesOnMap();
+        updateKPIsAndUI();
+        if (state.activeRouteFilter === 'ALL') {
+          addLog('Route filter set to ALL ROUTES: Displaying full Suva–Nausori trunk and all feeders.', 'AI');
+        } else {
+          const rName = ROUTE_SPECS[state.activeRouteFilter]?.name || state.activeRouteFilter;
+          addLog(`Route filter focused on ${rName}.`, 'AI');
+        }
+      });
+    });
+
     document.querySelectorAll('.speed-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.speedMultiplier = Number(btn.dataset.speed);
@@ -1851,6 +1958,7 @@
     });
 
     window.addEventListener('load', async () => {
+      updateRouteFilterUI();
       renderCorridorGeometry();
       initializeVehicles();
       addLog('Road-bounded FLOW-POD AI Digital Twin initialized on Suva–Nausori corridor.', 'INFO');
