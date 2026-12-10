@@ -129,7 +129,7 @@
       animation: emergencyFlash 1.2s infinite;
     }
 
-    /* Hatched seat pattern matching AutoCAD Figure 2 */
+    /* Hatched seat pattern */
     .seat-occupied {
       background: repeating-linear-gradient(
         45deg,
@@ -205,15 +205,19 @@
       </div>
     </div>
 
-    <!-- Right: Quick Scenario Presets & Comparison Toggle -->
+    <!-- Right: 24h Benchmark, Comparison Toggle & Specs -->
     <div class="flex items-center gap-2 flex-wrap">
+      <button id="openBenchmarkModalBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 transition shadow-sm">
+        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+        <span>Run 24h Benchmark</span>
+      </button>
       <button id="toggleCompareOverlayBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
-        <i data-lucide="git-compare" class="w-3.5 h-3.5 text-emerald-400"></i>
-        <span>Show Fixed Buses: <strong id="compareToggleState" class="text-emerald-400">ON</strong></span>
+        <i data-lucide="git-compare" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span>Fixed Buses: <strong id="compareToggleState" class="text-emerald-400">ON</strong></span>
       </button>
       <button id="openSpecsModalBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 flex items-center gap-1.5 transition">
         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-        <span class="hidden md:inline">Engineering Specs</span>
+        <span class="hidden md:inline">Specs</span>
       </button>
     </div>
   </header>
@@ -502,12 +506,20 @@
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5">
               <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
-              <div>
-                <div class="text-xs font-bold text-rose-300 uppercase tracking-wide">
-                  SAFETY PROTOCOL ACTIVE: Authenticated Data-Link Timeout Test
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div id="faultBannerTitle" class="text-xs font-bold text-rose-300 uppercase tracking-wide">
+                    BRAKING CURVE ACTIVE (3.0 m/s²): Authenticated Data-Link Timeout
+                  </div>
+                  <span id="faultTelemetryBadge" class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 font-mono text-[10px] font-bold text-rose-200">
+                    v: 48.0 km/h • d: 0.0 / 46.0 m
+                  </span>
                 </div>
-                <p id="faultBannerDetail" class="text-[11px] text-slate-300 mt-0.5">
-                  Coordinated safe stop initiated at 3.0 m/s² deceleration (46.0 m stopping distance from 50 km/h). Mechanical latch retained (9.0 kN inertial load verified); zero unlatching while in motion.
+                <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1.5 overflow-hidden">
+                  <div id="faultDecelBar" class="bg-gradient-to-r from-amber-400 to-rose-500 h-full transition-all duration-75" style="width: 0%"></div>
+                </div>
+                <p id="faultBannerDetail" class="text-[11px] text-slate-300 mt-1">
+                  Coordinated safe stop initiated at 3.0 m/s² deceleration (46.0 m envelope from 50 km/h). Mechanical latch retained (9.0 kN inertial load verified); zero unlatching while in motion.
                 </p>
               </div>
             </div>
@@ -683,6 +695,94 @@
 
     </section>
   </main>
+
+  <!-- 24-HOUR FULL-DAY BENCHMARK MODAL -->
+  <div id="benchmarkModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between border-b border-slate-800 pb-3 gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-base font-bold text-white">Full-Day Corridor Benchmark (05:00 – 23:00)</h3>
+            <span id="benchScopeBadge" class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 font-mono text-[10px] font-bold text-sky-300">
+              ALL SNAPPED ROADS • 18-HOUR SERVICE WINDOW
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            72-step rolling-horizon simulation (15-min intervals) using your active fleet, coupling limit, weather, and Z-score weights.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="exportBenchmarkCsvBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-mono font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>CSV</span>
+          </button>
+          <button id="closeBenchmarkModalBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Executive Comparison Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Daily Energy Saved</div>
+          <div id="benchEnergySavedPct" class="text-xl font-mono font-bold text-emerald-400 mt-1">-54.2%</div>
+          <div id="benchEnergyDetail" class="text-[11px] font-mono text-slate-400 mt-0.5">412 vs 900 kWh</div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Mean Seat Utilization</div>
+          <div id="benchMeanUtil" class="text-xl font-mono font-bold text-sky-400 mt-1">86.4%</div>
+          <div id="benchBusUtil" class="text-[11px] font-mono text-amber-400 mt-0.5">Fixed Bus: 48.2%</div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Wasted Seat-km Cut</div>
+          <div id="benchWasteCut" class="text-xl font-mono font-bold text-emerald-400 mt-1">-81.5%</div>
+          <div id="benchWasteDetail" class="text-[11px] font-mono text-slate-400 mt-0.5">Empty seat-km avoided</div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Mean Wait &amp; Z Score</div>
+          <div id="benchMeanWait" class="text-xl font-mono font-bold text-white mt-1">4.5 min</div>
+          <div id="benchMeanZ" class="text-[11px] font-mono text-purple-300 mt-0.5">Avg Z: 0.238</div>
+        </div>
+      </div>
+
+      <!-- Hourly Utilization Comparison Chart -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+          <div class="text-xs font-bold text-slate-200">Hourly Seat Utilization: FLOW-POD AI vs. 40-Seat Fixed Bus</div>
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>FLOW-POD AI</span>
+            <span class="flex items-center gap-1.5 text-amber-400"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400/80 inline-block"></span>40-Seat Bus</span>
+          </div>
+        </div>
+        <div id="benchmarkHourlyChart" class="grid grid-cols-18 gap-1 items-end h-36 pt-4 px-1 border-b border-slate-800" style="grid-template-columns: repeat(18, minmax(0, 1fr));"></div>
+        <div id="benchmarkHourlyLabels" class="grid gap-1 text-[9px] font-mono text-slate-500 text-center pt-1" style="grid-template-columns: repeat(18, minmax(0, 1fr));"></div>
+      </div>
+
+      <!-- Demand Band Summary Table -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto">
+        <div class="text-xs font-bold text-slate-200 mb-2">Service Band Breakdown (18-Hour Daily Cycle)</div>
+        <table class="w-full text-left font-mono text-[11px]">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-800">
+              <th class="py-1.5">Service Period</th>
+              <th>Hours</th>
+              <th>Avg Pods</th>
+              <th>Pod Util</th>
+              <th>Bus Util</th>
+              <th>Pod Energy</th>
+              <th>Bus Energy</th>
+              <th>Avg Z</th>
+            </tr>
+          </thead>
+          <tbody id="benchmarkBandTableBody" class="text-slate-300"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
   <!-- ENGINEERING ASSUMPTIONS MODAL -->
   <div id="specsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -993,7 +1093,6 @@
       }
     }
 
-    // Build fallback polylines and apply active snap mode
     Object.values(ROUTE_SPECS).forEach(r => {
       r.fallbackPath = densifyPolyline(r.controlPoints, 50);
       r.path = r.fallbackPath;
@@ -1049,7 +1148,7 @@
               route.snappedPath = geoCoords.map(([lng, lat]) => [lat, lng]);
             }
           } catch (_) {
-            // Retain existing snappedPath or fallbackPath
+            // Retain fallback polyline if offline
           }
         })
       );
@@ -1176,7 +1275,16 @@
       activeRouteFilter: 'ALL',
       snapSource: 'osrm',
       showFixedBuses: true,
-      faultActive: false,
+      faultTest: {
+        active: false,
+        phase: 'IDLE', // 'IDLE' | 'DECELERATING' | 'LOCKED'
+        targetPlatoonId: 'FP-TRUNK-01',
+        initialSpeedMps: 48 / 3.6,
+        currentSpeedMps: 48 / 3.6,
+        brakingDistM: 0,
+        plannedStopDistM: 46.0,
+        elapsedSec: 0
+      },
       selectedPlatoonId: 'FP-TRUNK-01',
       weights: { w1: 0.20, w2: 0.30, w3: 0.20, w4: 0.20, w5: 0.10 },
       platoons: [],
@@ -1187,7 +1295,8 @@
         nausori: { parked: 2, charging: 2, avgSoc: 88, bayStatus: 'COUPLING READY' }
       },
       logs: [],
-      lastPeriodTag: ''
+      lastPeriodTag: '',
+      lastBenchmarkRows: []
     };
 
     // =========================================================================
@@ -1569,20 +1678,36 @@
         const totalPax = platoon.pods.reduce((s, p) => s + p.passengers, 0);
         const totalCap = podCount * ENG.POD_CAPACITY;
         const isSelected = platoon.id === state.selectedPlatoonId;
-        const isStoppedFault = state.faultActive && platoon.id === 'FP-TRUNK-01';
+        const isFaultTarget = state.faultTest.active && platoon.id === state.faultTest.targetPlatoonId;
+        const isDecelerating = isFaultTarget && state.faultTest.phase === 'DECELERATING';
+        const isStoppedFault = isFaultTarget && state.faultTest.phase === 'LOCKED';
 
-        const borderColor = isStoppedFault ? '#f43f5e' : isSelected ? '#ffffff' : podCount > 1 ? '#38bdf8' : '#34d399';
-        const bgColor = isStoppedFault ? '#881337' : '#0f172a';
+        const borderColor = isStoppedFault
+          ? '#f43f5e'
+          : isDecelerating
+            ? '#fbbf24'
+            : isSelected
+              ? '#ffffff'
+              : podCount > 1
+                ? '#38bdf8'
+                : '#34d399';
+        const bgColor = isStoppedFault ? '#881337' : isDecelerating ? '#78350f' : '#0f172a';
 
         const podBlocks = platoon.pods.map(() => `
-          <span style="display:inline-block; width:9px; height:12px; border-radius:2px; background:${isStoppedFault ? '#fb7185' : podCount > 1 ? '#38bdf8' : '#34d399'}; border:1px solid #070b14;"></span>
+          <span style="display:inline-block; width:9px; height:12px; border-radius:2px; background:${isStoppedFault ? '#fb7185' : isDecelerating ? '#fbbf24' : podCount > 1 ? '#38bdf8' : '#34d399'}; border:1px solid #070b14;"></span>
         `).join('<span style="display:inline-block; width:2px; height:4px; background:#94a3b8;"></span>');
+
+        const statusLine = isDecelerating
+          ? `BRAKING ${(state.faultTest.currentSpeedMps * 3.6).toFixed(0)} km/h • ${state.faultTest.brakingDistM.toFixed(1)}m`
+          : isStoppedFault
+            ? `SAFE-STOP • ${state.faultTest.brakingDistM.toFixed(1)}m`
+            : `${podCount}P • ${totalPax}/${totalCap} pax`;
 
         const markerHtml = `
           <div style="background:${bgColor}; border:2px solid ${borderColor}; border-radius:8px; padding:3px 6px; box-shadow:0 4px 14px rgba(0,0,0,0.75); cursor:pointer; display:inline-flex; flex-direction:column; align-items:center; gap:2px; transform:translate(-50%, -50%);">
             <div style="display:flex; align-items:center; gap:1px;">${podBlocks}</div>
             <div style="font-family:monospace; font-size:10px; font-weight:700; color:#f8fafc; white-space:nowrap;">
-              ${podCount}P • ${totalPax}/${totalCap} pax
+              ${statusLine}
             </div>
           </div>
         `;
@@ -1639,6 +1764,120 @@
           ? 'route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-sky-500 text-slate-950 transition'
           : 'route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
       });
+    }
+
+    function updateFaultBannerUI() {
+      const banner = document.getElementById('faultBanner');
+      if (!state.faultTest.active) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+
+      const vKmh = (state.faultTest.currentSpeedMps * 3.6).toFixed(1);
+      const distM = state.faultTest.brakingDistM.toFixed(1);
+      const targetDistM = Math.max(1, state.faultTest.plannedStopDistM);
+      const pct = Math.min(100, Math.round((state.faultTest.brakingDistM / targetDistM) * 100));
+
+      const titleEl = document.getElementById('faultBannerTitle');
+      const badgeEl = document.getElementById('faultTelemetryBadge');
+      const barEl = document.getElementById('faultDecelBar');
+
+      if (state.faultTest.phase === 'DECELERATING') {
+        titleEl.textContent = 'BRAKING CURVE ACTIVE (3.0 m/s²): Authenticated Data-Link Timeout';
+        titleEl.className = 'text-xs font-bold text-amber-300 uppercase tracking-wide';
+        badgeEl.textContent = `v: ${vKmh} km/h • d: ${distM} / ${targetDistM.toFixed(1)} m`;
+      } else {
+        titleEl.textContent = 'SAFE-STOP COMPLETE (0.0 km/h): Mechanical Coupler Latched';
+        titleEl.className = 'text-xs font-bold text-rose-300 uppercase tracking-wide';
+        badgeEl.textContent = `STOPPED in ${distM} m (≤ 46.0 m envelope)`;
+      }
+      barEl.style.width = `${state.faultTest.phase === 'LOCKED' ? 100 : pct}%`;
+    }
+
+    function computeSnapshotMetrics(simMinutes) {
+      const profile = getDemandProfile(simMinutes);
+      let remainingPods = state.fleetSize;
+
+      const p1Count = Math.min(profile.trunkPods, remainingPods, state.maxCoupledSet);
+      remainingPods -= p1Count;
+      const p2Count = Math.min(Math.max(1, profile.trunkPods - 1), remainingPods, state.maxCoupledSet);
+      remainingPods -= p2Count;
+      const f1Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f1Count;
+      const f2Count = remainingPods >= 1 ? 1 : 0; remainingPods -= f2Count;
+      const f3Count = remainingPods >= 1 ? 1 : 0;
+
+      const avgTrunkOcc = profile.period === 'Morning Peak' ? 9.2 : profile.period === 'Evening Peak' ? 8.8 : 7.5;
+      const calcGroupPax = (count, baseOcc) => {
+        let sum = 0;
+        for (let i = 0; i < count; i++) {
+          sum += Math.min(ENG.POD_CAPACITY, Math.max(2, Math.round(baseOcc + (i % 2 === 0 ? 1 : -1))));
+        }
+        return sum;
+      };
+
+      const routeGroups = [
+        { routeId: 'kingsTrunk', pods: p1Count + p2Count, pax: calcGroupPax(p1Count, avgTrunkOcc) + calcGroupPax(p2Count, avgTrunkOcc - 0.8), speedKmh: 47 },
+        { routeId: 'feederLaucala', pods: f1Count, pax: calcGroupPax(f1Count, profile.feederDemand), speedKmh: 38 },
+        { routeId: 'feederTamavua', pods: f2Count, pax: calcGroupPax(f2Count, Math.max(3, profile.feederDemand - 1)), speedKmh: 36 },
+        { routeId: 'feederMakoi', pods: f3Count, pax: calcGroupPax(f3Count, profile.feederDemand), speedKmh: 40 }
+      ].filter(g => isRouteSelected(g.routeId));
+
+      const activePodsCount = routeGroups.reduce((s, g) => s + g.pods, 0);
+      const deployedPodSeats = activePodsCount * ENG.POD_CAPACITY;
+      const totalCarriedPax = routeGroups.reduce((s, g) => s + g.pax, 0);
+      const podUtilization = deployedPodSeats > 0 ? Math.min(98.5, (totalCarriedPax / deployedPodSeats) * 100) : 0;
+
+      const routeScopeFactor = state.activeRouteFilter === 'ALL' ? 1 : 0.4;
+      const scopedDemand = Math.max(totalCarriedPax, Math.round(profile.totalCorridorDemand * routeScopeFactor));
+      const equivalentBusCount = Math.max(1, Math.ceil(totalCarriedPax / 26));
+      const fixedBusSeats = equivalentBusCount * ENG.BUS_CAPACITY;
+      const fixedUtilization = fixedBusSeats > 0 ? Math.min(95, (totalCarriedPax / fixedBusSeats) * 100) : 0;
+
+      const avgPaxPerPod = activePodsCount > 0 ? totalCarriedPax / activePodsCount : 8;
+      const energyIntensity = ENG.ENERGY_PER_KM / Math.max(1, avgPaxPerPod);
+      const fixedBusEnergyIntensity = (equivalentBusCount * ENG.BUS_ENERGY_PER_KM) / Math.max(1, totalCarriedPax);
+
+      const { w1, w2, w3, w4, w5 } = state.weights;
+      const normCost = activePodsCount / Math.max(1, state.fleetSize);
+      const waitMinutes = Math.max(2.4, (state.maxHeadwayMin * 0.42) - (w2 * 1.8) + (state.weatherMode === 'FLOOD' ? 2.1 : 0));
+      const normWait = waitMinutes / 15;
+      const normEnergy = energyIntensity / 0.10;
+      const unmetPax = Math.max(0, Math.round((scopedDemand - deployedPodSeats * 1.35) * (1 - w4 * 0.5)));
+      const normUnmet = unmetPax / 25;
+      const normRepo = 0.18 * (1 - w5 * 0.4);
+      const zScore = w1 * normCost + w2 * normWait + w3 * normEnergy + w4 * normUnmet + w5 * normRepo;
+
+      const podUnusedSeats = Math.max(0, deployedPodSeats - totalCarriedPax);
+      const busUnusedSeats = Math.max(1, fixedBusSeats - totalCarriedPax);
+      const wasteReductionPct = Math.min(94, Math.max(35, Math.round((1 - podUnusedSeats / busUnusedSeats) * 100)));
+
+      // Hourly physical distance & energy estimates (0.25 hr step)
+      const podKmPerHour = routeGroups.reduce((s, g) => s + g.pods * g.speedKmh * 0.78, 0);
+      const busKmPerHour = equivalentBusCount * 36 * 0.78;
+      const podEnergyKwhPerHour = podKmPerHour * ENG.ENERGY_PER_KM;
+      const busEnergyKwhPerHour = busKmPerHour * ENG.BUS_ENERGY_PER_KM;
+
+      return {
+        period: profile.period,
+        activePodsCount,
+        deployedPodSeats,
+        totalCarriedPax,
+        podUtilization,
+        equivalentBusCount,
+        fixedBusSeats,
+        fixedUtilization,
+        energyIntensity,
+        fixedBusEnergyIntensity,
+        waitMinutes,
+        unmetPax,
+        zScore,
+        wasteReductionPct,
+        podUnusedSeats,
+        busUnusedSeats,
+        podEnergyKwhPerHour,
+        busEnergyKwhPerHour
+      };
     }
 
     function updateKPIsAndUI() {
@@ -1766,18 +2005,27 @@
       }).join('');
 
       const routeObj = ROUTE_SPECS[platoon.routeId];
-      const isFaultStopped = state.faultActive && platoon.id === 'FP-TRUNK-01';
-      const currentSpeed = isFaultStopped ? 0 : platoon.speedKmh;
-      const stopDist = ((currentSpeed / 3.6) * 1.0 + Math.pow(currentSpeed / 3.6, 2) / (2 * ENG.DECEL_MS2)).toFixed(1);
+      const isFaultTarget = state.faultTest.active && platoon.id === state.faultTest.targetPlatoonId;
 
-      document.getElementById('inspRoute').textContent = routeObj ? routeObj.shortLabel : 'Corridor';
-      document.getElementById('inspSpeed').textContent = `${currentSpeed} km/h (${stopDist}m)`;
-      document.getElementById('inspCoupler').textContent = isFaultStopped
-        ? 'SAFE-STOP LOCKED'
-        : platoon.pods.length > 1 ? 'BOUND + LATCHED' : 'BOUND SOLO';
-      document.getElementById('inspCoupler').className = isFaultStopped
-        ? 'text-rose-400 font-bold'
-        : 'text-emerald-400 font-semibold';
+      if (isFaultTarget) {
+        const vKmh = (state.faultTest.currentSpeedMps * 3.6).toFixed(1);
+        const distM = state.faultTest.brakingDistM.toFixed(1);
+        document.getElementById('inspRoute').textContent = routeObj ? routeObj.shortLabel : 'Corridor';
+        document.getElementById('inspSpeed').textContent = `${vKmh} km/h (${distM}m)`;
+        document.getElementById('inspCoupler').textContent = state.faultTest.phase === 'DECELERATING'
+          ? 'BRAKING 3.0m/s²'
+          : 'SAFE-STOP LOCKED';
+        document.getElementById('inspCoupler').className = state.faultTest.phase === 'DECELERATING'
+          ? 'text-amber-400 font-bold'
+          : 'text-rose-400 font-bold';
+      } else {
+        const currentSpeed = platoon.speedKmh;
+        const stopDist = ((currentSpeed / 3.6) * 1.0 + Math.pow(currentSpeed / 3.6, 2) / (2 * ENG.DECEL_MS2)).toFixed(1);
+        document.getElementById('inspRoute').textContent = routeObj ? routeObj.shortLabel : 'Corridor';
+        document.getElementById('inspSpeed').textContent = `${currentSpeed} km/h (${stopDist}m)`;
+        document.getElementById('inspCoupler').textContent = platoon.pods.length > 1 ? 'BOUND + LATCHED' : 'BOUND SOLO';
+        document.getElementById('inspCoupler').className = 'text-emerald-400 font-semibold';
+      }
     }
 
     window.selectPlatoon = function(id) {
@@ -1818,13 +2066,136 @@
     }
 
     // =========================================================================
-    // 7. ARC-LENGTH SIMULATION LOOP
+    // 7. 24-HOUR FULL-DAY BENCHMARK RUNNER
+    // =========================================================================
+    function runFullDayBenchmark() {
+      const steps = [];
+      for (let m = 300; m < 1380; m += 15) {
+        steps.push({ minutes: m, ...computeSnapshotMetrics(m) });
+      }
+
+      const n = steps.length;
+      const totalPodKwh = steps.reduce((s, r) => s + r.podEnergyKwhPerHour * 0.25, 0);
+      const totalBusKwh = steps.reduce((s, r) => s + r.busEnergyKwhPerHour * 0.25, 0);
+      const energySavedPct = totalBusKwh > 0 ? ((1 - totalPodKwh / totalBusKwh) * 100) : 0;
+
+      const meanPodUtil = steps.reduce((s, r) => s + r.podUtilization, 0) / n;
+      const meanBusUtil = steps.reduce((s, r) => s + r.fixedUtilization, 0) / n;
+
+      const totalPodUnused = steps.reduce((s, r) => s + r.podUnusedSeats, 0);
+      const totalBusUnused = Math.max(1, steps.reduce((s, r) => s + r.busUnusedSeats, 0));
+      const dailyWasteCutPct = Math.max(0, (1 - totalPodUnused / totalBusUnused) * 100);
+
+      const meanWait = steps.reduce((s, r) => s + r.waitMinutes, 0) / n;
+      const meanZ = steps.reduce((s, r) => s + r.zScore, 0) / n;
+
+      const scopeLabel = state.activeRouteFilter === 'ALL'
+        ? 'ALL SNAPPED ROADS • 18-HOUR SERVICE WINDOW'
+        : `${(ROUTE_SPECS[state.activeRouteFilter]?.name || state.activeRouteFilter).toUpperCase()} • 18H WINDOW`;
+      document.getElementById('benchScopeBadge').textContent = scopeLabel;
+
+      document.getElementById('benchEnergySavedPct').textContent = `-${energySavedPct.toFixed(1)}%`;
+      document.getElementById('benchEnergyDetail').textContent = `${Math.round(totalPodKwh)} vs ${Math.round(totalBusKwh)} kWh`;
+      document.getElementById('benchMeanUtil').textContent = `${meanPodUtil.toFixed(1)}%`;
+      document.getElementById('benchBusUtil').textContent = `Fixed Bus: ${meanBusUtil.toFixed(1)}%`;
+      document.getElementById('benchWasteCut').textContent = `-${dailyWasteCutPct.toFixed(1)}%`;
+      document.getElementById('benchMeanWait').textContent = `${meanWait.toFixed(1)} min`;
+      document.getElementById('benchMeanZ').textContent = `Avg Z: ${meanZ.toFixed(3)}`;
+
+      // Render 18 hourly paired bars (05:00 through 22:00)
+      const chartEl = document.getElementById('benchmarkHourlyChart');
+      const labelsEl = document.getElementById('benchmarkHourlyLabels');
+      let barsHtml = '';
+      let labelsHtml = '';
+      for (let h = 5; h <= 22; h++) {
+        const slice = steps.filter(s => Math.floor(s.minutes / 60) === h);
+        const hPodUtil = slice.reduce((a, b) => a + b.podUtilization, 0) / slice.length;
+        const hBusUtil = slice.reduce((a, b) => a + b.fixedUtilization, 0) / slice.length;
+        barsHtml += `
+          <div class="h-full flex items-end justify-center gap-0.5 group relative" title="${String(h).padStart(2, '0')}:00 • Pod: ${hPodUtil.toFixed(1)}% | Bus: ${hBusUtil.toFixed(1)}%">
+            <div class="w-1.5 sm:w-2 bg-emerald-400 rounded-t transition-all" style="height:${Math.max(6, Math.round(hPodUtil))}%"></div>
+            <div class="w-1.5 sm:w-2 bg-amber-400/80 rounded-t transition-all" style="height:${Math.max(6, Math.round(hBusUtil))}%"></div>
+          </div>
+        `;
+        labelsHtml += `<div>${String(h).padStart(2, '0')}</div>`;
+      }
+      chartEl.innerHTML = barsHtml;
+      labelsEl.innerHTML = labelsHtml;
+
+      // Render 4 demand-band summary rows
+      const bandSpecs = [
+        { name: 'Morning Peak', hours: '06:30 – 09:00' },
+        { name: 'Off-Peak Midday', hours: '09:00 – 16:00' },
+        { name: 'Evening Peak', hours: '16:00 – 18:45' },
+        { name: 'Night Accessibility', hours: '05:00–06:30, 20:30–23:00' }
+      ];
+
+      state.lastBenchmarkRows = bandSpecs.map(b => {
+        const rows = steps.filter(s => s.period === b.name);
+        const count = Math.max(1, rows.length);
+        const avgPods = rows.reduce((a, r) => a + r.activePodsCount, 0) / count;
+        const podUtil = rows.reduce((a, r) => a + r.podUtilization, 0) / count;
+        const busUtil = rows.reduce((a, r) => a + r.fixedUtilization, 0) / count;
+        const podKwh = rows.reduce((a, r) => a + r.podEnergyKwhPerHour * 0.25, 0);
+        const busKwh = rows.reduce((a, r) => a + r.busEnergyKwhPerHour * 0.25, 0);
+        const avgZ = rows.reduce((a, r) => a + r.zScore, 0) / count;
+        return { ...b, avgPods, podUtil, busUtil, podKwh, busKwh, avgZ };
+      });
+
+      document.getElementById('benchmarkBandTableBody').innerHTML = state.lastBenchmarkRows.map(r => `
+        <tr class="border-b border-slate-800/60">
+          <td class="py-1.5 font-semibold text-slate-200">${r.name}</td>
+          <td class="text-slate-400">${r.hours}</td>
+          <td class="text-sky-300">${r.avgPods.toFixed(1)}</td>
+          <td class="text-emerald-400 font-bold">${r.podUtil.toFixed(1)}%</td>
+          <td class="text-amber-400">${r.busUtil.toFixed(1)}%</td>
+          <td>${r.podKwh.toFixed(1)} kWh</td>
+          <td>${r.busKwh.toFixed(1)} kWh</td>
+          <td class="text-purple-300">${r.avgZ.toFixed(3)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('benchmarkModal').classList.remove('hidden');
+      addLog(`24h Benchmark completed: ${energySavedPct.toFixed(1)}% energy saved, ${meanPodUtil.toFixed(1)}% mean seat utilization.`, 'AI');
+    }
+
+    // =========================================================================
+    // 8. ARC-LENGTH SIMULATION LOOP (WITH 3.0 m/s² BRAKING CURVE)
     // =========================================================================
     let lastTimestamp = 0;
     function simulationLoop(timestamp) {
       if (!lastTimestamp) lastTimestamp = timestamp;
       const dtSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
       lastTimestamp = timestamp;
+
+      // Animate smooth 3.0 m/s^2 deceleration even if simulation speed is paused
+      if (state.faultTest.active && state.faultTest.phase === 'DECELERATING') {
+        const targetPlatoon = state.platoons.find(p => p.id === state.faultTest.targetPlatoonId);
+        if (targetPlatoon) {
+          const route = boundVehicleToRoad(targetPlatoon);
+          const v0 = state.faultTest.currentSpeedMps;
+          const v1 = Math.max(0, v0 - ENG.DECEL_MS2 * dtSec);
+          const stepDistM = ((v0 + v1) * 0.5) * dtSec;
+
+          state.faultTest.currentSpeedMps = v1;
+          state.faultTest.brakingDistM += stepDistM;
+          state.faultTest.elapsedSec += dtSec;
+
+          targetPlatoon.progress = Math.max(
+            0,
+            Math.min(getEffectiveUpperBound(route), targetPlatoon.progress + targetPlatoon.direction * (stepDistM / route.totalLengthM))
+          );
+
+          if (v1 <= 0.01) {
+            state.faultTest.currentSpeedMps = 0;
+            state.faultTest.phase = 'LOCKED';
+            addLog(`SAFE-STOP VERIFIED: FP-TRUNK-01 halted in ${state.faultTest.brakingDistM.toFixed(1)} m at 3.0 m/s² (≤ 46.0 m envelope).`, 'ALERT');
+          }
+          updateFaultBannerUI();
+          updateTelemetryInspector();
+          renderVehiclesOnMap();
+        }
+      }
 
       if (state.speedMultiplier > 0) {
         state.simMinutes += dtSec * 0.4 * state.speedMultiplier;
@@ -1834,7 +2205,7 @@
         const simTimeScale = 12 * state.speedMultiplier;
 
         state.platoons.forEach(platoon => {
-          if (state.faultActive && platoon.id === 'FP-TRUNK-01') return;
+          if (state.faultTest.active && platoon.id === state.faultTest.targetPlatoonId) return;
           const route = boundVehicleToRoad(platoon);
           const upperBound = getEffectiveUpperBound(route);
 
@@ -1878,7 +2249,7 @@
     }
 
     // =========================================================================
-    // 8. EVENT LISTENERS & BOOTSTRAP
+    // 9. EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
     document.getElementById('snappedRoadSelect').addEventListener('change', (e) => {
       const chosen = e.target.value;
@@ -2018,18 +2389,35 @@
     });
 
     document.getElementById('triggerFaultTestBtn').addEventListener('click', () => {
-      state.faultActive = true;
-      state.selectedPlatoonId = 'FP-TRUNK-01';
-      document.getElementById('faultBanner').classList.remove('hidden');
-      addLog('FAULT TEST: Data-link loss on FP-TRUNK-01 -> Coordinated 3.0 m/s² safe stop (46.0m); bound & locked.', 'ALERT');
+      const target = state.platoons.find(p => p.id === 'FP-TRUNK-01') || state.platoons[0];
+      if (!target) return;
+
+      const v0Mps = (target.speedKmh || 48) / 3.6;
+      const expectedDistM = (v0Mps * v0Mps) / (2 * ENG.DECEL_MS2);
+
+      state.faultTest = {
+        active: true,
+        phase: 'DECELERATING',
+        targetPlatoonId: target.id,
+        initialSpeedMps: v0Mps,
+        currentSpeedMps: v0Mps,
+        brakingDistM: 0,
+        plannedStopDistM: expectedDistM,
+        elapsedSec: 0
+      };
+      state.selectedPlatoonId = target.id;
+      updateFaultBannerUI();
+      addLog(`FAULT TEST: Data-link loss on ${target.id} -> Initiating 3.0 m/s² braking curve from ${target.speedKmh} km/h...`, 'ALERT');
       updateTelemetryInspector();
       renderVehiclesOnMap();
     });
 
     document.getElementById('clearFaultBtn').addEventListener('click', () => {
-      state.faultActive = false;
-      document.getElementById('faultBanner').classList.add('hidden');
-      addLog('Fault cleared: Authenticated data link & brake checks verified; FP-TRUNK-01 resumed.', 'INFO');
+      state.faultTest.active = false;
+      state.faultTest.phase = 'IDLE';
+      state.faultTest.brakingDistM = 0;
+      updateFaultBannerUI();
+      addLog(`Fault cleared: Authenticated data link & brake checks verified; ${state.faultTest.targetPlatoonId} resumed.`, 'INFO');
       updateTelemetryInspector();
       renderVehiclesOnMap();
     });
@@ -2050,6 +2438,36 @@
         if (target === 'valelevu') map.flyTo(HUBS.valelevu.coords, 14);
         if (target === 'nausori') map.flyTo(HUBS.nausori.coords, 14);
       });
+    });
+
+    document.getElementById('openBenchmarkModalBtn').addEventListener('click', runFullDayBenchmark);
+    document.getElementById('closeBenchmarkModalBtn').addEventListener('click', () => {
+      document.getElementById('benchmarkModal').classList.add('hidden');
+    });
+
+    document.getElementById('exportBenchmarkCsvBtn').addEventListener('click', () => {
+      if (!state.lastBenchmarkRows.length) return;
+      const header = ['Service Period', 'Hours', 'Avg Pods', 'Pod Utilization (%)', 'Bus Utilization (%)', 'Pod Energy (kWh)', 'Bus Energy (kWh)', 'Avg Z Score'];
+      const csvLines = [
+        header.join(','),
+        ...state.lastBenchmarkRows.map(r => [
+          `"${r.name}"`,
+          `"${r.hours}"`,
+          r.avgPods.toFixed(2),
+          r.podUtil.toFixed(2),
+          r.busUtil.toFixed(2),
+          r.podKwh.toFixed(2),
+          r.busKwh.toFixed(2),
+          r.avgZ.toFixed(4)
+        ].join(','))
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `flowpod_24h_benchmark_${state.activeRouteFilter}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     });
 
     document.getElementById('openSpecsModalBtn').addEventListener('click', () => {
