@@ -205,17 +205,25 @@
       </div>
     </div>
 
-    <!-- Right: 24h Benchmark, Comparison Toggle & Specs -->
+    <!-- Right: Screenshot, 24h Benchmark, Comparison Toggle & Specs -->
     <div class="flex items-center gap-2 flex-wrap">
+      <button id="captureSimBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center gap-1.5 transition shadow-sm" title="Capture full simulation screenshot as PNG">
+        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+        <span>Screenshot</span>
+      </button>
+      <button id="openTestGuideBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 flex items-center gap-1.5 transition" title="Guided Section 8.2 test steps and screenshot checklist">
+        <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+        <span class="hidden xl:inline">Test Shots</span>
+      </button>
       <button id="openBenchmarkModalBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 transition shadow-sm">
         <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
-        <span>Run 24h Benchmark</span>
+        <span>24h Benchmark</span>
       </button>
       <button id="toggleCompareOverlayBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
         <i data-lucide="git-compare" class="w-3.5 h-3.5 text-amber-400"></i>
         <span>Fixed Buses: <strong id="compareToggleState" class="text-emerald-400">ON</strong></span>
       </button>
-      <button id="openSpecsModalBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 flex items-center gap-1.5 transition">
+      <button id="openSpecsModalBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 flex items-center gap-1.5 transition">
         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
         <span class="hidden md:inline">Specs</span>
       </button>
@@ -223,7 +231,7 @@
   </header>
 
   <!-- MAIN WORKSPACE -->
-  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
+  <main id="simulationRoot" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
 
     <!-- LEFT PANEL -->
     <section class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3 max-h-none lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto pr-0.5">
@@ -695,6 +703,88 @@
 
     </section>
   </main>
+
+  <!-- SECTION 8.2 GUIDED TEST & SCREENSHOT CHECKLIST MODAL -->
+  <div id="testChecklistModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Section 8.2 Test &amp; Screenshot Checklist</h3>
+          <p class="text-xs text-slate-400">Apply each test state, capture the full simulation, and check off required evidence.</p>
+        </div>
+        <button id="closeTestGuideBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" class="mt-0.5 accent-emerald-500 w-4 h-4" />
+            <div>
+              <div class="font-bold text-amber-300">1A. Demand Response — Morning Peak (07:30)</div>
+              <div class="text-slate-400 text-[11px]">Records 38 pax/wave, 4-pod trunk sets, unmet count, and hub standby/charging pods.</div>
+            </div>
+          </label>
+          <button data-test-preset="peak0730" class="test-preset-btn px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 font-mono text-[11px] font-bold shrink-0">Apply</button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" class="mt-0.5 accent-emerald-500 w-4 h-4" />
+            <div>
+              <div class="font-bold text-sky-300">1B &amp; 2. Off-Peak Consolidation &amp; Coupling (12:30)</div>
+              <div class="text-slate-400 text-[11px]">Shows 1-pod trunk consolidation, BOUND SOLO vs BOUND + LATCHED inspector state, and dispatch log.</div>
+            </div>
+          </label>
+          <button data-test-preset="offpeak1230" class="test-preset-btn px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 font-mono text-[11px] font-bold shrink-0">Apply</button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" class="mt-0.5 accent-emerald-500 w-4 h-4" />
+            <div>
+              <div class="font-bold text-purple-300">3. Turning &amp; Flood Turnaround at Nakasi</div>
+              <div class="text-slate-400 text-[11px]">Enforces flood road bound before Rewa Bridge and shows Nausori reroute + Nakasi turnaround.</div>
+            </div>
+          </label>
+          <button data-test-preset="floodNakasi" class="test-preset-btn px-2.5 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 font-mono text-[11px] font-bold shrink-0">Apply</button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" class="mt-0.5 accent-emerald-500 w-4 h-4" />
+            <div>
+              <div class="font-bold text-rose-300">4. Fault Response — 3.0 m/s² Safe-Stop (≤46m)</div>
+              <div class="text-slate-400 text-[11px]">Starts smooth braking curve on FP-TRUNK-01 down to 0.0 km/h with lock retention status.</div>
+            </div>
+          </label>
+          <button data-test-preset="faultStop" class="test-preset-btn px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-mono text-[11px] font-bold shrink-0">Apply</button>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" class="mt-0.5 accent-emerald-500 w-4 h-4" />
+            <div>
+              <div class="font-bold text-emerald-300">5. Matched Baseline — 24h Benchmark &amp; CSV</div>
+              <div class="text-slate-400 text-[11px]">Runs 18-hour comparison vs 40-seat fixed buses; export CSV from the modal header.</div>
+            </div>
+          </label>
+          <button data-test-preset="bench24h" class="test-preset-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-mono text-[11px] font-bold shrink-0">Run</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+        <button id="restoreNormalSimBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
+          Restore Normal Weather &amp; 1x
+        </button>
+        <button id="modalCaptureNowBtn" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 flex items-center gap-1.5">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span>Take Simulation Screenshot</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- 24-HOUR FULL-DAY BENCHMARK MODAL -->
   <div id="benchmarkModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1277,7 +1367,7 @@
       showFixedBuses: true,
       faultTest: {
         active: false,
-        phase: 'IDLE', // 'IDLE' | 'DECELERATING' | 'LOCKED'
+        phase: 'IDLE',
         targetPlatoonId: 'FP-TRUNK-01',
         initialSpeedMps: 48 / 3.6,
         currentSpeedMps: 48 / 3.6,
@@ -1852,7 +1942,6 @@
       const busUnusedSeats = Math.max(1, fixedBusSeats - totalCarriedPax);
       const wasteReductionPct = Math.min(94, Math.max(35, Math.round((1 - podUnusedSeats / busUnusedSeats) * 100)));
 
-      // Hourly physical distance & energy estimates (0.25 hr step)
       const podKmPerHour = routeGroups.reduce((s, g) => s + g.pods * g.speedKmh * 0.78, 0);
       const busKmPerHour = equivalentBusCount * 36 * 0.78;
       const podEnergyKwhPerHour = podKmPerHour * ENG.ENERGY_PER_KM;
@@ -2102,7 +2191,6 @@
       document.getElementById('benchMeanWait').textContent = `${meanWait.toFixed(1)} min`;
       document.getElementById('benchMeanZ').textContent = `Avg Z: ${meanZ.toFixed(3)}`;
 
-      // Render 18 hourly paired bars (05:00 through 22:00)
       const chartEl = document.getElementById('benchmarkHourlyChart');
       const labelsEl = document.getElementById('benchmarkHourlyLabels');
       let barsHtml = '';
@@ -2122,7 +2210,6 @@
       chartEl.innerHTML = barsHtml;
       labelsEl.innerHTML = labelsHtml;
 
-      // Render 4 demand-band summary rows
       const bandSpecs = [
         { name: 'Morning Peak', hours: '06:30 – 09:00' },
         { name: 'Off-Peak Midday', hours: '09:00 – 16:00' },
@@ -2160,7 +2247,122 @@
     }
 
     // =========================================================================
-    // 8. ARC-LENGTH SIMULATION LOOP (WITH 3.0 m/s² BRAKING CURVE)
+    // 8. FULL-SIMULATION SCREENSHOT CAPTURE
+    // =========================================================================
+    function buildScreenshotFilename() {
+      const hh = String(Math.floor(state.simMinutes / 60)).padStart(2, '0');
+      const mm = String(Math.floor(state.simMinutes % 60)).padStart(2, '0');
+      const periodSlug = getDemandProfile(state.simMinutes).period.replace(/[^a-zA-Z0-9]+/g, '');
+      const routeSlug = state.activeRouteFilter;
+      return `flowpod_${periodSlug}_${hh}${mm}_${routeSlug}.png`;
+    }
+
+    function downloadDataUrl(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function renderTelemetryFallbackSnapshot() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1440;
+      canvas.height = 860;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#0d1424';
+      ctx.fillRect(24, 24, canvas.width - 48, 72);
+      ctx.strokeStyle = '#1e293b';
+      ctx.strokeRect(24, 24, canvas.width - 48, 72);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('FLOW-POD AI Digital Twin — Simulation Telemetry Snapshot', 44, 67);
+
+      const hh = String(Math.floor(state.simMinutes / 60)).padStart(2, '0');
+      const mm = String(Math.floor(state.simMinutes % 60)).padStart(2, '0');
+      const profile = getDemandProfile(state.simMinutes);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillText(`Clock: ${hh}:${mm} (${profile.period}) | Route: ${state.activeRouteFilter} | Weather: ${state.weatherMode}`, 44, 132);
+
+      const lines = [
+        `Seat Utilization: ${document.getElementById('kpiPodUtil').textContent} (Pod) vs ${document.getElementById('kpiFixedUtil').textContent} (40-Seat Bus)`,
+        `Energy Intensity: ${document.getElementById('kpiEnergyIntensity').textContent} kWh/pax-km (Fixed Bus: ${document.getElementById('kpiFixedEnergy').textContent})`,
+        `Wait & Unmet: ${document.getElementById('kpiWaitTime').textContent.trim()} | Unmet: ${document.getElementById('kpiUnmetPax').textContent}`,
+        `Wasted Seat-km: ${document.getElementById('kpiSeatSaved').textContent} | Active Pods: ${document.getElementById('kpiActivePods').textContent} | ${document.getElementById('liveZScoreBadge').textContent}`,
+        `Inspected Platoon: ${document.getElementById('inspectedPlatoonBadge').textContent} | Road: ${document.getElementById('inspRoute').textContent} | Speed/Stop: ${document.getElementById('inspSpeed').textContent} | Lock: ${document.getElementById('inspCoupler').textContent}`,
+        `Hubs -> Suva: ${state.hubInventory.suva.parked}P/${state.hubInventory.suva.charging}C | Valelevu: ${state.hubInventory.valelevu.parked}P/${state.hubInventory.valelevu.charging}C | Nausori: ${state.hubInventory.nausori.parked}P/${state.hubInventory.nausori.charging}C`
+      ];
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '15px JetBrains Mono, monospace';
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, 44, 178 + idx * 34);
+      });
+
+      ctx.fillStyle = '#0d1424';
+      ctx.fillRect(24, 400, canvas.width - 48, 436);
+      ctx.strokeStyle = '#1e293b';
+      ctx.strokeRect(24, 400, canvas.width - 48, 436);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 15px JetBrains Mono, monospace';
+      ctx.fillText('Recent Rolling-Horizon Dispatch & Road-Bound Log', 44, 432);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '13px JetBrains Mono, monospace';
+      state.logs.slice(0, 14).forEach((entry, i) => {
+        ctx.fillText(`[${entry.time}] ${entry.msg}`, 44, 462 + i * 25);
+      });
+
+      return canvas.toDataURL('image/png');
+    }
+
+    async function captureFullSimulationScreenshot() {
+      const filename = buildScreenshotFilename();
+      try {
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function') {
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { displaySurface: 'browser' },
+            audio: false
+          });
+          const track = stream.getVideoTracks()[0];
+          const video = document.createElement('video');
+          video.srcObject = stream;
+          video.muted = true;
+          await video.play();
+
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth || 1440;
+          canvas.height = video.videoHeight || 900;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+          track.stop();
+          stream.getTracks().forEach(t => t.stop());
+
+          downloadDataUrl(canvas.toDataURL('image/png'), filename);
+          addLog(`Saved full-simulation screenshot: ${filename}`, 'INFO');
+          return;
+        }
+      } catch (_) {
+        // Fall back to telemetry canvas if screen capture is cancelled or blocked by frame policy
+      }
+
+      const fallbackUrl = renderTelemetryFallbackSnapshot();
+      downloadDataUrl(fallbackUrl, filename);
+      addLog(`Saved telemetry snapshot PNG: ${filename}`, 'WARN');
+    }
+
+    // =========================================================================
+    // 9. ARC-LENGTH SIMULATION LOOP (WITH 3.0 m/s² BRAKING CURVE)
     // =========================================================================
     let lastTimestamp = 0;
     function simulationLoop(timestamp) {
@@ -2168,7 +2370,6 @@
       const dtSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
       lastTimestamp = timestamp;
 
-      // Animate smooth 3.0 m/s^2 deceleration even if simulation speed is paused
       if (state.faultTest.active && state.faultTest.phase === 'DECELERATING') {
         const targetPlatoon = state.platoons.find(p => p.id === state.faultTest.targetPlatoonId);
         if (targetPlatoon) {
@@ -2249,8 +2450,57 @@
     }
 
     // =========================================================================
-    // 9. EVENT LISTENERS & BOOTSTRAP
+    // 10. EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
+    document.getElementById('captureSimBtn').addEventListener('click', captureFullSimulationScreenshot);
+    document.getElementById('modalCaptureNowBtn').addEventListener('click', async () => {
+      document.getElementById('testChecklistModal').classList.add('hidden');
+      await captureFullSimulationScreenshot();
+    });
+
+    document.getElementById('openTestGuideBtn').addEventListener('click', () => {
+      document.getElementById('testChecklistModal').classList.remove('hidden');
+    });
+    document.getElementById('closeTestGuideBtn').addEventListener('click', () => {
+      document.getElementById('testChecklistModal').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.test-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.testPreset;
+        document.getElementById('testChecklistModal').classList.add('hidden');
+
+        if (preset === 'peak0730') {
+          state.simMinutes = 450;
+          document.getElementById('timeSlider').value = 450;
+          state.lastPeriodTag = '';
+          updateKPIsAndUI();
+          renderVehiclesOnMap();
+        } else if (preset === 'offpeak1230') {
+          state.simMinutes = 750;
+          document.getElementById('timeSlider').value = 750;
+          state.lastPeriodTag = '';
+          updateKPIsAndUI();
+          renderVehiclesOnMap();
+        } else if (preset === 'floodNakasi') {
+          document.getElementById('weatherFloodBtn').click();
+          map.flyTo(HUBS.nakasi.coords, 13);
+        } else if (preset === 'faultStop') {
+          document.getElementById('triggerFaultTestBtn').click();
+        } else if (preset === 'bench24h') {
+          runFullDayBenchmark();
+        }
+      });
+    });
+
+    document.getElementById('restoreNormalSimBtn').addEventListener('click', () => {
+      document.getElementById('clearFaultBtn').click();
+      document.getElementById('weatherNormalBtn').click();
+      setActiveRouteFilter('ALL', false);
+      map.flyTo([-18.085, 178.482], 12);
+      document.getElementById('testChecklistModal').classList.add('hidden');
+    });
+
     document.getElementById('snappedRoadSelect').addEventListener('change', (e) => {
       const chosen = e.target.value;
       setActiveRouteFilter(chosen, chosen !== 'ALL');
