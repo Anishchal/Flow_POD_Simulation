@@ -406,20 +406,37 @@
       </div>
     </section>
 
-    <!-- CENTER PANEL: ROUTE SELECTOR, LIVE MAP & DISPATCH LOG -->
+    <!-- CENTER PANEL: SNAPPED ROAD RUNNER CONTROLS, LIVE MAP & DISPATCH LOG -->
     <section class="lg:col-span-8 xl:col-span-5 flex flex-col gap-3">
 
-      <!-- Active Route Selection Bar (One Route at a Time or All Routes Together) -->
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2.5 shadow-lg">
-        <div class="flex items-center justify-between gap-2 mb-2">
+      <!-- Choose Snapped Road & Snap Mode Bar -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2.5 shadow-lg space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <i data-lucide="route" class="w-3.5 h-3.5 text-sky-400"></i>
-            Active Route Selection
+            Run Simulation on Snapped Road
           </span>
-          <span id="activeRouteSummaryBadge" class="font-mono text-[10px] font-semibold text-emerald-400">
-            ALL ROUTES (4 ACTIVE)
-          </span>
+
+          <div class="flex items-center gap-1.5">
+            <select id="snappedRoadSelect" aria-label="Choose Snapped Road" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-sky-300 focus:outline-none focus:border-sky-400">
+              <option value="ALL">All Snapped Roads (4 Routes)</option>
+              <option value="kingsTrunk">Kings Road Trunk (Snapped)</option>
+              <option value="feederLaucala">USP / Laucala Bay Rd (Snapped)</option>
+              <option value="feederTamavua">Princes Rd / Tamavua (Snapped)</option>
+              <option value="feederMakoi">Valelevu–Makoi–Nakasi (Snapped)</option>
+            </select>
+
+            <select id="snapSourceSelect" aria-label="Road Snap Mode" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-sky-400">
+              <option value="osrm">OSRM Road Snap</option>
+              <option value="fallback">Dense Corridor Grid</option>
+            </select>
+
+            <button id="resnapRoadsBtn" class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition" title="Re-snap routes onto roads">
+              Re-Snap
+            </button>
+          </div>
         </div>
+
         <div id="routeFilterBar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button data-route="ALL" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-sky-500 text-slate-950 transition">
             All Routes
@@ -436,6 +453,9 @@
           <button data-route="feederMakoi" class="route-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
             Makoi–Nakasi
           </button>
+          <span id="activeRouteSummaryBadge" class="ml-auto font-mono text-[10px] font-semibold text-emerald-400 whitespace-nowrap">
+            ALL ROADS
+          </span>
         </div>
       </div>
 
@@ -847,6 +867,8 @@
           [-18.0308, 178.5296],
           [-18.0253, 178.5317]
         ],
+        fallbackPath: [],
+        snappedPath: null,
         path: [],
         cumDistM: [],
         totalLengthM: 1,
@@ -865,6 +887,8 @@
           [-18.1342, 178.4535],
           [-18.1168, 178.4565]
         ],
+        fallbackPath: [],
+        snappedPath: null,
         path: [],
         cumDistM: [],
         totalLengthM: 1,
@@ -883,6 +907,8 @@
           [-18.0968, 178.4640],
           [-18.0933, 178.4856]
         ],
+        fallbackPath: [],
+        snappedPath: null,
         path: [],
         cumDistM: [],
         totalLengthM: 1,
@@ -901,6 +927,8 @@
           [-18.0665, 178.5082],
           [-18.0610, 178.5160]
         ],
+        fallbackPath: [],
+        snappedPath: null,
         path: [],
         cumDistM: [],
         totalLengthM: 1,
@@ -965,17 +993,45 @@
       }
     }
 
+    // Build fallback polylines and apply active snap mode
     Object.values(ROUTE_SPECS).forEach(r => {
-      r.path = densifyPolyline(r.controlPoints, 50);
+      r.fallbackPath = densifyPolyline(r.controlPoints, 50);
+      r.path = r.fallbackPath;
       indexRouteArcLength(r);
     });
 
-    async function snapRoutesToRealRoads() {
+    function applySnapSourceToRoutes() {
+      Object.values(ROUTE_SPECS).forEach(route => {
+        if (state.snapSource === 'osrm' && Array.isArray(route.snappedPath) && route.snappedPath.length >= 2) {
+          route.path = route.snappedPath;
+        } else {
+          route.path = route.fallbackPath;
+        }
+        indexRouteArcLength(route);
+      });
+      enforceAllRoadBounds();
+      renderCorridorGeometry();
+      renderVehiclesOnMap();
+    }
+
+    async function snapRoutesToRealRoads(targetRouteId = null) {
       const badge = document.getElementById('roadSnapBadge');
-      let snappedCount = 0;
+      if (state.snapSource === 'fallback') {
+        applySnapSourceToRoutes();
+        badge.textContent = 'ROAD LOCK: DENSE GRID';
+        badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-slate-800 text-amber-300 border border-slate-700';
+        return;
+      }
+
+      badge.textContent = 'ROAD LOCK: SNAPPING...';
+      badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-slate-800 text-sky-300 border border-slate-700';
+
+      const routesToSnap = targetRouteId && ROUTE_SPECS[targetRouteId]
+        ? [ROUTE_SPECS[targetRouteId]]
+        : Object.values(ROUTE_SPECS);
 
       await Promise.all(
-        Object.values(ROUTE_SPECS).map(async route => {
+        routesToSnap.map(async route => {
           try {
             const coordsStr = route.controlPoints
               .map(pt => `${pt[1].toFixed(6)},${pt[0].toFixed(6)}`)
@@ -990,30 +1046,30 @@
             const data = await res.json();
             const geoCoords = data?.routes?.[0]?.geometry?.coordinates;
             if (Array.isArray(geoCoords) && geoCoords.length >= 2) {
-              route.path = geoCoords.map(([lng, lat]) => [lat, lng]);
-              indexRouteArcLength(route);
-              snappedCount++;
+              route.snappedPath = geoCoords.map(([lng, lat]) => [lat, lng]);
             }
           } catch (_) {
-            // Keep dense road-aligned fallback cleanly
+            // Retain existing snappedPath or fallbackPath
           }
         })
       );
 
-      if (snappedCount === Object.keys(ROUTE_SPECS).length) {
+      applySnapSourceToRoutes();
+
+      const totalRoutes = Object.keys(ROUTE_SPECS).length;
+      const snappedTotal = Object.values(ROUTE_SPECS).filter(r => Array.isArray(r.snappedPath) && r.snappedPath.length >= 2).length;
+
+      if (snappedTotal === totalRoutes) {
         badge.textContent = 'ROAD LOCK: OSRM REAL ROADS';
         badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-        addLog('All corridor & feeder routes snapped to real road geometry via OSRM.', 'INFO');
-      } else if (snappedCount > 0) {
-        badge.textContent = `ROAD LOCK: ${snappedCount}/4 OSRM + GRID`;
+        addLog('Snapped road geometry active via OSRM for simulation.', 'INFO');
+      } else if (snappedTotal > 0) {
+        badge.textContent = `ROAD LOCK: ${snappedTotal}/${totalRoutes} OSRM + GRID`;
         badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
       } else {
         badge.textContent = 'ROAD LOCK: BOUNDED CORRIDOR';
         badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-slate-800 text-sky-300 border border-slate-700';
       }
-
-      renderCorridorGeometry();
-      renderVehiclesOnMap();
     }
 
     // =========================================================================
@@ -1041,8 +1097,12 @@
     }
 
     function boundVehicleToRoad(vehicle) {
-      const route = ROUTE_SPECS[vehicle.routeId] || ROUTE_SPECS.kingsTrunk;
+      const targetRouteId = state.activeRouteFilter !== 'ALL' && ROUTE_SPECS[state.activeRouteFilter]
+        ? state.activeRouteFilter
+        : (ROUTE_SPECS[vehicle.routeId] ? vehicle.routeId : 'kingsTrunk');
+      const route = ROUTE_SPECS[targetRouteId];
       vehicle.routeId = route.id;
+
       const upperBound = getEffectiveUpperBound(route);
       if (typeof vehicle.progress !== 'number' || Number.isNaN(vehicle.progress)) {
         vehicle.progress = 0;
@@ -1114,6 +1174,7 @@
       wheelchairPriority: true,
       weatherMode: 'NORMAL',
       activeRouteFilter: 'ALL',
+      snapSource: 'osrm',
       showFixedBuses: true,
       faultActive: false,
       selectedPlatoonId: 'FP-TRUNK-01',
@@ -1539,15 +1600,37 @@
       });
     }
 
+    function setActiveRouteFilter(routeId, shouldFocusMap = false) {
+      state.activeRouteFilter = ROUTE_SPECS[routeId] ? routeId : 'ALL';
+      const selectEl = document.getElementById('snappedRoadSelect');
+      if (selectEl && selectEl.value !== state.activeRouteFilter) {
+        selectEl.value = state.activeRouteFilter;
+      }
+
+      enforceAllRoadBounds();
+      ensureSelectedPlatoonValid();
+      updateRouteFilterUI();
+      renderCorridorGeometry();
+      renderVehiclesOnMap();
+      updateKPIsAndUI();
+
+      if (shouldFocusMap && state.activeRouteFilter !== 'ALL') {
+        const route = ROUTE_SPECS[state.activeRouteFilter];
+        if (route && Array.isArray(route.path) && route.path.length >= 2) {
+          map.fitBounds(route.path, { padding: [36, 36], maxZoom: 14 });
+        }
+      }
+    }
+
     function updateRouteFilterUI() {
       const badge = document.getElementById('activeRouteSummaryBadge');
       if (state.activeRouteFilter === 'ALL') {
-        badge.textContent = 'ALL ROUTES (4 ACTIVE)';
-        badge.className = 'font-mono text-[10px] font-semibold text-emerald-400';
+        badge.textContent = 'ALL ROADS';
+        badge.className = 'ml-auto font-mono text-[10px] font-semibold text-emerald-400 whitespace-nowrap';
       } else {
         const spec = ROUTE_SPECS[state.activeRouteFilter];
-        badge.textContent = `SINGLE ROUTE: ${(spec?.shortLabel || state.activeRouteFilter).toUpperCase()}`;
-        badge.className = 'font-mono text-[10px] font-semibold text-sky-400';
+        badge.textContent = `RUNNING ON: ${(spec?.shortLabel || state.activeRouteFilter).toUpperCase()}`;
+        badge.className = 'ml-auto font-mono text-[10px] font-semibold text-sky-400 whitespace-nowrap';
       }
 
       document.querySelectorAll('.route-filter-btn').forEach(btn => {
@@ -1645,8 +1728,8 @@
 
       const platoon = visiblePlatoons.find(p => p.id === state.selectedPlatoonId) || visiblePlatoons[0];
       if (!platoon) {
-        document.getElementById('inspectedPlatoonBadge').textContent = 'NO PLATOON ON ROUTE';
-        document.getElementById('podSchematicVisualizer').innerHTML = '<div class="text-xs text-slate-500 font-mono">No pods assigned to this route filter.</div>';
+        document.getElementById('inspectedPlatoonBadge').textContent = 'NO PLATOON ON ROAD';
+        document.getElementById('podSchematicVisualizer').innerHTML = '<div class="text-xs text-slate-500 font-mono">No pods assigned to this snapped road filter.</div>';
         return;
       }
 
@@ -1687,7 +1770,7 @@
       const currentSpeed = isFaultStopped ? 0 : platoon.speedKmh;
       const stopDist = ((currentSpeed / 3.6) * 1.0 + Math.pow(currentSpeed / 3.6, 2) / (2 * ENG.DECEL_MS2)).toFixed(1);
 
-      document.getElementById('inspRoute').textContent = routeObj ? routeObj.name : 'Corridor';
+      document.getElementById('inspRoute').textContent = routeObj ? routeObj.shortLabel : 'Corridor';
       document.getElementById('inspSpeed').textContent = `${currentSpeed} km/h (${stopDist}m)`;
       document.getElementById('inspCoupler').textContent = isFaultStopped
         ? 'SAFE-STOP LOCKED'
@@ -1797,19 +1880,38 @@
     // =========================================================================
     // 8. EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
+    document.getElementById('snappedRoadSelect').addEventListener('change', (e) => {
+      const chosen = e.target.value;
+      setActiveRouteFilter(chosen, chosen !== 'ALL');
+      if (chosen === 'ALL') {
+        addLog('Simulation running across ALL snapped roads in corridor.', 'AI');
+      } else {
+        addLog(`Simulation bound to snapped road: ${ROUTE_SPECS[chosen]?.name || chosen}.`, 'AI');
+      }
+    });
+
+    document.getElementById('snapSourceSelect').addEventListener('change', async (e) => {
+      state.snapSource = e.target.value;
+      const targetSingle = state.activeRouteFilter !== 'ALL' ? state.activeRouteFilter : null;
+      await snapRoutesToRealRoads(targetSingle);
+      addLog(`Road snap mode set to ${state.snapSource === 'osrm' ? 'OSRM Real Road Snap' : 'Dense Corridor Grid'}.`, 'AI');
+    });
+
+    document.getElementById('resnapRoadsBtn').addEventListener('click', async () => {
+      const targetSingle = state.activeRouteFilter !== 'ALL' ? state.activeRouteFilter : null;
+      await snapRoutesToRealRoads(targetSingle);
+      addLog(`Re-snapped ${targetSingle ? ROUTE_SPECS[targetSingle]?.name : 'all snapped roads'} for simulation.`, 'INFO');
+    });
+
     document.querySelectorAll('.route-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.activeRouteFilter = btn.dataset.route;
-        ensureSelectedPlatoonValid();
-        updateRouteFilterUI();
-        renderCorridorGeometry();
-        renderVehiclesOnMap();
-        updateKPIsAndUI();
-        if (state.activeRouteFilter === 'ALL') {
+        const chosen = btn.dataset.route;
+        setActiveRouteFilter(chosen, chosen !== 'ALL');
+        if (chosen === 'ALL') {
           addLog('Route filter set to ALL ROUTES: Displaying full Suva–Nausori trunk and all feeders.', 'AI');
         } else {
-          const rName = ROUTE_SPECS[state.activeRouteFilter]?.name || state.activeRouteFilter;
-          addLog(`Route filter focused on ${rName}.`, 'AI');
+          const rName = ROUTE_SPECS[chosen]?.name || chosen;
+          addLog(`Simulation running on snapped road: ${rName}.`, 'AI');
         }
       });
     });
